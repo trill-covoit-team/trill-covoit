@@ -372,7 +372,7 @@ class TripIntegrationTest {
 
     private Vehicle createVehicle(AppUser owner, boolean active) {
         return vehicleRepository.saveAndFlush(Vehicle.builder()
-                .userId(owner.getUserId())
+                .user(owner)
                 .brand("Renault")
                 .model("Clio")
                 .passengerCapacity(4)

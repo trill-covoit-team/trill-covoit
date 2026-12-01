@@ -76,6 +76,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
+    @ExceptionHandler(AuthenticatedUserNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleAuthenticatedUserNotFound(AuthenticatedUserNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ErrorResponse("AUTHENTICATED_USER_NOT_FOUND", ex.getMessage()));
+    }
+
     @ExceptionHandler(EmptyUpdateException.class)
     public ResponseEntity<ErrorResponse> handleEmptyUpdate(EmptyUpdateException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

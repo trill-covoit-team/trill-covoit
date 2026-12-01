@@ -3,12 +3,11 @@ package fr.trill.covoit.service;
 import fr.trill.covoit.dto.CreateVehicleRequest;
 import fr.trill.covoit.dto.UpdateVehicleRequest;
 import fr.trill.covoit.dto.VehicleResponse;
-import fr.trill.covoit.exception.EmptyUpdateException;
-import fr.trill.covoit.exception.VehicleCapacityConflictException;
-import fr.trill.covoit.exception.VehicleInUseException;
-import fr.trill.covoit.exception.VehicleNotFoundException;
+import fr.trill.covoit.exception.*;
+import fr.trill.covoit.model.AppUser;
 import fr.trill.covoit.model.Vehicle;
 import fr.trill.covoit.model.enums.TripStatus;
+import fr.trill.covoit.repository.AppUserRepository;
 import fr.trill.covoit.repository.TripRepository;
 import fr.trill.covoit.repository.VehicleRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +20,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class VehicleService {
 
+    private final AppUserRepository appUserRepository;
     private final VehicleRepository vehicleRepository;
     private final TripRepository tripRepository;
 
@@ -34,12 +34,15 @@ public class VehicleService {
     }
 
     @Transactional
-    public VehicleResponse createVehicle(String userId, CreateVehicleRequest request) {
+    public VehicleResponse createVehicle(Long userId, CreateVehicleRequest request) {
+        AppUser user = appUserRepository.findById(userId)
+                .orElseThrow(AuthenticatedUserNotFoundException::new);
+
         Vehicle vehicle = Vehicle.builder()
                 .brand(request.getBrand())
                 .model(request.getModel())
                 .passengerCapacity(request.getPassengerCapacity())
-                .userId(Long.valueOf(userId))
+                .user(user)
                 .build();
 
         Vehicle savedVehicle = vehicleRepository.save(vehicle);
@@ -48,8 +51,8 @@ public class VehicleService {
     }
 
     @Transactional(readOnly = true)
-    public List<VehicleResponse> getUserVehicles(String userId) {
-        List<Vehicle> vehicles = vehicleRepository.findAllByUserIdAndActiveTrueOrderByVehicleIdAsc(Long.valueOf(userId));
+    public List<VehicleResponse> getUserVehicles(Long userId) {
+        List<Vehicle> vehicles = vehicleRepository.findAllActiveByUserId(userId);
 
         return vehicles.stream()
                 .map(VehicleService::toResponse)
@@ -57,12 +60,12 @@ public class VehicleService {
     }
 
     @Transactional
-    public VehicleResponse updateVehicle(String userId, Long vehicleId, UpdateVehicleRequest request) {
+    public VehicleResponse updateVehicle(Long userId, Long vehicleId, UpdateVehicleRequest request) {
         if (request.getBrand() == null && request.getModel() == null && request.getPassengerCapacity() == null) {
             throw new EmptyUpdateException();
         }
 
-        Vehicle vehicle = vehicleRepository.findByVehicleIdAndUserIdAndActiveTrue(vehicleId, Long.valueOf(userId))
+        Vehicle vehicle = vehicleRepository.findActiveByVehicleIdAndUserId(vehicleId, userId)
                 .orElseThrow(VehicleNotFoundException::new);
 
         // Le véhicule doit conserver assez de places pour les trajets publiés.
@@ -91,8 +94,8 @@ public class VehicleService {
     }
 
     @Transactional
-    public void deleteVehicle(String userId, Long vehicleId) {
-        Vehicle vehicle = vehicleRepository.findByVehicleIdAndUserIdAndActiveTrue(vehicleId, Long.valueOf(userId))
+    public void deleteVehicle(Long userId, Long vehicleId) {
+        Vehicle vehicle = vehicleRepository.findActiveByVehicleIdAndUserId(vehicleId, userId)
                 .orElseThrow(VehicleNotFoundException::new);
 
         if (tripRepository.existsByVehicleAndStatus(vehicle, TripStatus.PUBLISHED)) {

@@ -23,6 +23,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -61,6 +63,9 @@ class VehicleIntegrationTest {
 
     @Autowired
     private AccessTokenService accessTokenService;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     private static Stream<Arguments> invalidVehicleRequests() {
         String oversizedText = "\"" + "A".repeat(101) + "\"";
@@ -138,12 +143,33 @@ class VehicleIntegrationTest {
         assertThat(vehicleId).isPositive();
         assertThat(vehicleRepository.count()).isEqualTo(1);
 
-        Vehicle savedVehicle = vehicleRepository.findById(vehicleId).orElseThrow();
-        assertThat(savedVehicle.getBrand()).isEqualTo("Renault");
-        assertThat(savedVehicle.getModel()).isEqualTo("Clio");
-        assertThat(savedVehicle.getPassengerCapacity()).isEqualTo(4);
-        assertThat(savedVehicle.getUserId()).isEqualTo(owner.getUserId());
-        assertThat(savedVehicle.isActive()).isTrue();
+        TransactionTemplate readTransaction = new TransactionTemplate(transactionManager);
+        readTransaction.setReadOnly(true);
+        readTransaction.executeWithoutResult(transaction -> {
+            Vehicle savedVehicle = vehicleRepository.findById(vehicleId).orElseThrow();
+            assertThat(savedVehicle.getBrand()).isEqualTo("Renault");
+            assertThat(savedVehicle.getModel()).isEqualTo("Clio");
+            assertThat(savedVehicle.getPassengerCapacity()).isEqualTo(4);
+            assertThat(savedVehicle.getUser().getUserId()).isEqualTo(owner.getUserId());
+            assertThat(savedVehicle.isActive()).isTrue();
+        });
+    }
+
+    @Test
+    @DisplayName("La création refuse un JWT valide dont le compte n'existe plus")
+    void createVehicle_WithDeletedAccount_Returns401WithoutPersistingVehicle() throws Exception {
+        AppUser deletedUser = createVerifiedUser("supprime@univ-tlse3.fr");
+        String accessToken = accessTokenService.createAccessToken(deletedUser.getUserId());
+        userRepository.deleteById(deletedUser.getUserId());
+
+        mockMvc.perform(post(VEHICLES_ENDPOINT)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_REQUEST))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATED_USER_NOT_FOUND"));
+
+        assertThat(vehicleRepository.count()).isZero();
     }
 
     @ParameterizedTest(name = "{0} = {1}")
@@ -256,13 +282,17 @@ class VehicleIntegrationTest {
                 .andExpect(jsonPath("$.model").value(expectedModel))
                 .andExpect(jsonPath("$.passengerCapacity").value(expectedCapacity));
 
-        Vehicle savedVehicle = vehicleRepository.findById(vehicle.getVehicleId())
-                .orElseThrow();
-        assertThat(savedVehicle.getBrand()).isEqualTo(expectedBrand);
-        assertThat(savedVehicle.getModel()).isEqualTo(expectedModel);
-        assertThat(savedVehicle.getPassengerCapacity()).isEqualTo(expectedCapacity);
-        assertThat(savedVehicle.getUserId()).isEqualTo(owner.getUserId());
-        assertThat(savedVehicle.isActive()).isTrue();
+        TransactionTemplate readTransaction = new TransactionTemplate(transactionManager);
+        readTransaction.setReadOnly(true);
+        readTransaction.executeWithoutResult(transaction -> {
+            Vehicle savedVehicle = vehicleRepository.findById(vehicle.getVehicleId())
+                    .orElseThrow();
+            assertThat(savedVehicle.getBrand()).isEqualTo(expectedBrand);
+            assertThat(savedVehicle.getModel()).isEqualTo(expectedModel);
+            assertThat(savedVehicle.getPassengerCapacity()).isEqualTo(expectedCapacity);
+            assertThat(savedVehicle.getUser().getUserId()).isEqualTo(owner.getUserId());
+            assertThat(savedVehicle.isActive()).isTrue();
+        });
     }
 
     @ParameterizedTest(name = "{0}")
@@ -453,7 +483,7 @@ class VehicleIntegrationTest {
     private Vehicle createVehicle(
             AppUser owner, String brand, String model, int passengerCapacity, boolean active) {
         return vehicleRepository.saveAndFlush(Vehicle.builder()
-                .userId(owner.getUserId())
+                .user(owner)
                 .brand(brand)
                 .model(model)
                 .passengerCapacity(passengerCapacity)
