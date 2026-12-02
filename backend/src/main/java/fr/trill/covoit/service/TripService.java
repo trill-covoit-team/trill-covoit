@@ -42,7 +42,7 @@ public class TripService {
     public TripResponse createTrip(Long userId, CreateTripRequest request) {
         Long vehicleId = request.getVehicleId();
 
-        Vehicle vehicle = vehicleRepository.findByVehicleIdAndUserIdAndActiveTrue(vehicleId, userId)
+        Vehicle vehicle = vehicleRepository.findActiveByVehicleIdAndUserId(vehicleId, userId)
                 .orElseThrow(VehicleNotFoundException::new);
 
         if (request.getOfferedSeats() > vehicle.getPassengerCapacity()) {

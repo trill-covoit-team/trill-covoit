@@ -10,12 +10,6 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 @RestControllerAdvice
 public class AppUserExceptionHandler {
 
-    @ExceptionHandler(AuthenticatedUserNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleAuthenticatedUserNotFound(AuthenticatedUserNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(new ErrorResponse("AUTHENTICATED_USER_NOT_FOUND", ex.getMessage()));
-    }
-
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleUploadTooLarge() {
         return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
