@@ -34,6 +34,6 @@ public class OpenApiConfig {
                                 .type(SecurityScheme.Type.HTTP)
                                 .scheme("bearer")
                                 .bearerFormat("JWT")
-                                .description("Collez ici le token d'accès (accessToken) sans le préfixe Bearer.")));
+                                .description("Collez ici le token d'accès (accessToken).")));
     }
 }
