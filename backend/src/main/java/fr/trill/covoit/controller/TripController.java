@@ -1,8 +1,12 @@
 package fr.trill.covoit.controller;
 
+import fr.trill.covoit.config.OpenApiConfig;
 import fr.trill.covoit.dto.CreateTripRequest;
 import fr.trill.covoit.dto.TripResponse;
 import fr.trill.covoit.service.TripService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,11 +20,14 @@ import java.util.Objects;
 @RestController
 @RequestMapping("/trips")
 @RequiredArgsConstructor
+@Tag(name = "Trajets")
+@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME)
 public class TripController {
 
     private final TripService tripService;
 
-    @PostMapping()
+    @Operation(summary = "Publier un trajet")
+    @PostMapping
     public ResponseEntity<TripResponse> createTrip(@AuthenticationPrincipal Jwt jwt,
                                                    @Valid @RequestBody CreateTripRequest request) {
         Long userId = Long.valueOf(Objects.requireNonNull(jwt.getSubject()));
@@ -28,6 +35,7 @@ public class TripController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Operation(summary = "Consulter un trajet")
     @GetMapping("/{tripId}")
     public ResponseEntity<TripResponse> getTrip(@AuthenticationPrincipal Jwt jwt, @PathVariable Long tripId) {
         Long userId = Long.valueOf(Objects.requireNonNull(jwt.getSubject()));

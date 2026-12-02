@@ -1,8 +1,12 @@
 package fr.trill.covoit.controller;
 
+import fr.trill.covoit.config.OpenApiConfig;
 import fr.trill.covoit.dto.MyProfileResponse;
 import fr.trill.covoit.dto.UpdateAppUserRequest;
 import fr.trill.covoit.service.AppUserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -17,10 +21,13 @@ import java.util.Objects;
 @RestController
 @RequestMapping("/users/me")
 @RequiredArgsConstructor
+@Tag(name = "Profil utilisateur")
+@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME)
 public class AppUserController {
 
     private final AppUserService appUserService;
 
+    @Operation(summary = "Récupérer mon profil")
     @GetMapping
     public ResponseEntity<MyProfileResponse> getMyProfile(@AuthenticationPrincipal Jwt jwt) {
         Long userId = Long.valueOf(Objects.requireNonNull(jwt.getSubject()));
@@ -28,6 +35,7 @@ public class AppUserController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Modifier mon profil")
     @PatchMapping
     public ResponseEntity<MyProfileResponse> updateMyProfile(@AuthenticationPrincipal Jwt jwt,
                                                              @Valid @RequestBody UpdateAppUserRequest request) {
@@ -36,6 +44,7 @@ public class AppUserController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Mettre à jour ma photo de profil")
     @PutMapping(value = "/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<MyProfileResponse> updatePhoto(@AuthenticationPrincipal Jwt jwt,
                                                          @RequestParam("file") MultipartFile file) {
@@ -44,6 +53,7 @@ public class AppUserController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Supprimer ma photo de profil")
     @DeleteMapping("/photo")
     public ResponseEntity<Void> deletePhoto(@AuthenticationPrincipal Jwt jwt) {
         Long userId = Long.valueOf(Objects.requireNonNull(jwt.getSubject()));
