@@ -157,5 +157,136 @@ void main() {
         expect(find.text('Service temporairement indisponible.'), findsNothing);
       },
     );
+
+    testWidgets(
+      'Modifie le profil via PATCH /users/me en n\'envoyant que les champs changés',
+      (tester) async {
+        Map<String, dynamic>? sentPatchBody;
+
+        await tester.pumpWidget(
+          buildApp((request) async {
+            if (request.method == 'GET' && request.url.path == '/users/me') {
+              return http.Response(
+                jsonEncode({
+                  'userId': 4,
+                  'email': 'camille@univ-tlse3.fr',
+                  'firstName': 'Camille',
+                  'lastName': 'Martin',
+                  'photoUrl': null,
+                  'bio': 'Ancienne bio',
+                  'createdAt': '2026-12-03T10:00:00Z',
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'PATCH' && request.url.path == '/users/me') {
+              expect(request.headers['Authorization'], 'Bearer jwt-test-token');
+              sentPatchBody = jsonDecode(request.body) as Map<String, dynamic>;
+              return http.Response(
+                jsonEncode({
+                  'userId': 4,
+                  'email': 'camille@univ-tlse3.fr',
+                  'firstName': 'Léo',
+                  'lastName': 'Martin',
+                  'photoUrl': null,
+                  'bio': null,
+                  'createdAt': '2026-12-03T10:00:00Z',
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response('', 404);
+          }),
+        );
+
+        await tester.pumpAndSettle();
+
+        // Ouvre l'écran d'édition depuis UserProfileScreen.
+        await tester.tap(find.byIcon(Icons.edit_outlined));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Modifier mon profil'), findsOneWidget);
+        final saveButtonBefore = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Enregistrer'),
+        );
+        expect(saveButtonBefore.onPressed, isNull);
+
+        // Modifie le prénom et efface la bio, sans toucher au nom.
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Prénom'),
+          'Léo',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'À propos'),
+          '',
+        );
+        await tester.pump();
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+        await tester.pumpAndSettle();
+
+        // Vérifie que seul ce qui a changé a été envoyé (jamais de null, bio effacée via "").
+        expect(sentPatchBody, {'firstName': 'Léo', 'bio': ''});
+
+        // Retour sur UserProfileScreen avec les nouvelles données.
+        expect(find.text('Mon profil'), findsOneWidget);
+        expect(find.text('Léo Martin'), findsOneWidget);
+        expect(find.text('Aucune bio renseignée.'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Reste sur le formulaire et affiche les erreurs backend en cas d\'échec du PATCH',
+      (tester) async {
+        await tester.pumpWidget(
+          buildApp((request) async {
+            if (request.method == 'GET') {
+              return http.Response(
+                jsonEncode({
+                  'userId': 4,
+                  'email': 'camille@univ-tlse3.fr',
+                  'firstName': 'Camille',
+                  'lastName': 'Martin',
+                  'photoUrl': null,
+                  'bio': null,
+                  'createdAt': '2026-12-03T10:00:00Z',
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response(
+              jsonEncode({
+                'code': 'VALIDATION_ERROR',
+                'message': 'Données invalides.',
+                'fieldErrors': {'firstName': 'Prénom refusé par le serveur.'},
+              }),
+              400,
+              headers: {'content-type': 'application/json'},
+            );
+          }),
+        );
+
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(Icons.edit_outlined));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Prénom'),
+          'Léo',
+        );
+        await tester.pump();
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Modifier mon profil'), findsOneWidget);
+        expect(find.text('Données invalides.'), findsOneWidget);
+        expect(find.text('Prénom refusé par le serveur.'), findsOneWidget);
+      },
+    );
   });
 }

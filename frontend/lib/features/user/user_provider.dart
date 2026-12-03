@@ -12,9 +12,24 @@ class UserProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
 
+  bool _isUpdating = false;
+  String? _updateErrorMessage;
+  Map<String, dynamic>? _fieldErrors;
+
   UserProfile? get profile => _profile;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  bool get isUpdating => _isUpdating;
+  String? get updateErrorMessage => _updateErrorMessage;
+  Map<String, dynamic>? get fieldErrors => _fieldErrors;
+
+  void clearUpdateError() {
+    if (_updateErrorMessage == null && _fieldErrors == null) return;
+    _updateErrorMessage = null;
+    _fieldErrors = null;
+    notifyListeners();
+  }
 
   /// Charge (ou recharge) le profil de l'utilisateur authentifié.
   Future<void> loadProfile() async {
@@ -32,6 +47,40 @@ class UserProvider extends ChangeNotifier {
       _errorMessage = 'Une erreur inattendue est survenue.';
     } finally {
       _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Met à jour le profil de l'utilisateur authentifié.
+  /// Retourne `true` en cas de succès.
+  Future<bool> updateProfile({
+    String? firstName,
+    String? lastName,
+    String? bio,
+  }) async {
+    if (_isUpdating) return false;
+
+    _isUpdating = true;
+    _updateErrorMessage = null;
+    _fieldErrors = null;
+    notifyListeners();
+
+    try {
+      _profile = await _apiService.updateMyProfile(
+        firstName: firstName,
+        lastName: lastName,
+        bio: bio,
+      );
+      return true;
+    } on ApiException catch (e) {
+      _updateErrorMessage = e.message;
+      _fieldErrors = e.fieldErrors;
+      return false;
+    } catch (_) {
+      _updateErrorMessage = 'Une erreur inattendue est survenue.';
+      return false;
+    } finally {
+      _isUpdating = false;
       notifyListeners();
     }
   }

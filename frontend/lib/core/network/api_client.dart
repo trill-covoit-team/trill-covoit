@@ -60,6 +60,28 @@ class ApiClient {
     return _handleResponse(response);
   }
 
+  /// Exécute une requête PATCH en sérialisant le corps en JSON.
+  Future<dynamic> patch(
+    String path, {
+    Map<String, dynamic>? body,
+    Map<String, String>? headers,
+    bool authenticated = true,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final combinedHeaders = _buildHeaders(
+      headers: headers,
+      includeJsonContentType: true,
+      authenticated: authenticated,
+    );
+    final encodedBody = body != null ? jsonEncode(body) : null;
+
+    final response = await _sendRequest(
+      () => _client.patch(uri, headers: combinedHeaders, body: encodedBody),
+    );
+
+    return _handleResponse(response);
+  }
+
   Map<String, String> _buildHeaders({
     Map<String, String>? headers,
     bool includeJsonContentType = false,

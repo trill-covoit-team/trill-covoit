@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/theme/tokens.dart';
+import 'package:trill_covoit/features/user/edit_profile_screen.dart';
 import 'package:trill_covoit/features/user/user_profile.dart';
 import 'package:trill_covoit/features/user/user_provider.dart';
 
@@ -26,7 +27,24 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final provider = context.watch<UserProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mon profil')),
+      appBar: AppBar(
+        title: const Text('Mon profil'),
+        actions: [
+          if (provider.profile != null)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Modifier le profil',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        EditProfileScreen(profile: provider.profile!),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
       body: _buildBody(context, provider),
     );
   }
