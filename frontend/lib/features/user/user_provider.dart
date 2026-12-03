@@ -51,13 +51,20 @@ class UserProvider extends ChangeNotifier {
     }
   }
 
-  /// Met à jour le profil de l'utilisateur authentifié.
-  /// Retourne `true` en cas de succès.
+  /// Met à jour le profil de l'utilisateur authentifié. Retourne `true` en cas de succès.
   Future<bool> updateProfile({
     String? firstName,
     String? lastName,
     String? bio,
-  }) async {
+  }) => _runUpdate(() async {
+    _profile = await _apiService.updateMyProfile(
+      firstName: firstName,
+      lastName: lastName,
+      bio: bio,
+    );
+  });
+
+  Future<bool> _runUpdate(Future<void> Function() action) async {
     if (_isUpdating) return false;
 
     _isUpdating = true;
@@ -66,11 +73,7 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _profile = await _apiService.updateMyProfile(
-        firstName: firstName,
-        lastName: lastName,
-        bio: bio,
-      );
+      await action();
       return true;
     } on ApiException catch (e) {
       _updateErrorMessage = e.message;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/theme/tokens.dart';
+import 'package:trill_covoit/core/widgets/app_error_banner.dart';
 import 'package:trill_covoit/features/user/edit_profile_screen.dart';
 import 'package:trill_covoit/features/user/user_profile.dart';
 import 'package:trill_covoit/features/user/user_provider.dart';
@@ -73,7 +74,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         padding: const EdgeInsets.all(AppSpace.s16),
         children: [
           if (provider.errorMessage != null) ...[
-            _ErrorBanner(message: provider.errorMessage!),
+            AppErrorBanner(message: provider.errorMessage!),
             const SizedBox(height: AppSpace.s16),
           ],
           _ProfileHeader(profile: profile),
@@ -308,40 +309,6 @@ class _ErrorState extends StatelessWidget {
             FilledButton(onPressed: onRetry, child: const Text('Réessayer')),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  final String message;
-
-  const _ErrorBanner({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.s12),
-      decoration: BoxDecoration(
-        color: colors.error.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.error.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.error_outline, color: colors.error, size: 20),
-          const SizedBox(width: AppSpace.s8),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: colors.error),
-            ),
-          ),
-        ],
       ),
     );
   }

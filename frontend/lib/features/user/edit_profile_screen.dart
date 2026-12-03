@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/theme/tokens.dart';
+import 'package:trill_covoit/core/widgets/app_error_banner.dart';
 import 'package:trill_covoit/features/user/user_profile.dart';
 import 'package:trill_covoit/features/user/user_provider.dart';
 
@@ -52,6 +53,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _onFieldChanged() {
+    context.read<UserProvider>().clearUpdateError();
     setState(() {});
   }
 
@@ -97,30 +99,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           padding: const EdgeInsets.all(AppSpace.s16),
           children: [
             if (provider.updateErrorMessage != null) ...[
-              Container(
-                padding: const EdgeInsets.all(AppSpace.s12),
-                decoration: BoxDecoration(
-                  color: colors.error.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(
-                    color: colors.error.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.error_outline, color: colors.error, size: 20),
-                    const SizedBox(width: AppSpace.s8),
-                    Expanded(
-                      child: Text(
-                        provider.updateErrorMessage!,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodyMedium?.copyWith(color: colors.error),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              AppErrorBanner(message: provider.updateErrorMessage!),
               const SizedBox(height: AppSpace.s16),
             ],
             TextFormField(
