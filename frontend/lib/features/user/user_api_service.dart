@@ -30,6 +30,25 @@ class UserApiService {
     return _parseProfile(data);
   }
 
+  /// Met à jour la photo de profil.
+  Future<UserProfile> updatePhoto({
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    final data = await _client.putMultipart(
+      '/users/me/photo',
+      fieldName: 'file',
+      bytes: bytes,
+      filename: filename,
+    );
+    return _parseProfile(data);
+  }
+
+  /// Supprime la photo de profil.
+  Future<void> deletePhoto() async {
+    await _client.delete('/users/me/photo');
+  }
+
   UserProfile _parseProfile(dynamic data) {
     if (data is! Map<String, dynamic>) {
       throw const ApiException(message: 'Réponse invalide du serveur.');

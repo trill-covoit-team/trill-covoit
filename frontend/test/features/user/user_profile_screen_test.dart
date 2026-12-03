@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/network/api_client.dart';
 import 'package:trill_covoit/features/user/user_api_service.dart';
@@ -17,6 +18,7 @@ void main() {
   Widget buildApp(
     MockClientHandler handler, {
     String? token = 'jwt-test-token',
+    PhotoPickerCallback? pickImage,
   }) {
     final apiClient = ApiClient(
       client: MockClient(handler),
@@ -27,7 +29,7 @@ void main() {
 
     return ChangeNotifierProvider(
       create: (_) => UserProvider(apiService: userApiService),
-      child: const MaterialApp(home: UserProfileScreen()),
+      child: MaterialApp(home: UserProfileScreen(pickImage: pickImage)),
     );
   }
 
@@ -286,6 +288,143 @@ void main() {
         expect(find.text('Modifier mon profil'), findsOneWidget);
         expect(find.text('Données invalides.'), findsOneWidget);
         expect(find.text('Prénom refusé par le serveur.'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Envoie la photo via PUT /users/me/photo en multipart et met à jour le profil',
+      (tester) async {
+        var putCalled = false;
+        ImageSource? pickedSource;
+
+        await tester.pumpWidget(
+          buildApp(
+            (request) async {
+              if (request.method == 'GET' && request.url.path == '/users/me') {
+                return http.Response(
+                  jsonEncode({
+                    'userId': 4,
+                    'email': 'camille@univ-tlse3.fr',
+                    'firstName': 'Camille',
+                    'lastName': 'Martin',
+                    'photoUrl': null,
+                    'bio': null,
+                    'createdAt': '2026-12-03T10:00:00Z',
+                  }),
+                  200,
+                  headers: {'content-type': 'application/json'},
+                );
+              }
+              if (request.method == 'PUT' &&
+                  request.url.path == '/users/me/photo') {
+                putCalled = true;
+                expect(
+                  request.headers['Authorization'],
+                  'Bearer jwt-test-token',
+                );
+                expect(
+                  request.headers['content-type'],
+                  contains('multipart/form-data'),
+                );
+                expect(request.body, contains('name="file"'));
+                expect(request.body, contains('filename="avatar.jpg"'));
+
+                return http.Response(
+                  jsonEncode({
+                    'userId': 4,
+                    'email': 'camille@univ-tlse3.fr',
+                    'firstName': 'Camille',
+                    'lastName': 'Martin',
+                    'photoUrl': 'http://test.local/photos/user_4_new.jpg',
+                    'bio': null,
+                    'createdAt': '2026-12-03T10:00:00Z',
+                  }),
+                  200,
+                  headers: {'content-type': 'application/json'},
+                );
+              }
+              return http.Response('', 404);
+            },
+            pickImage: (source) async {
+              pickedSource = source;
+              return (bytes: [1, 2, 3], filename: 'avatar.jpg');
+            },
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        // Ouvre le menu photo : pas de photo -> "Supprimer la photo" masqué.
+        await tester.tap(find.byTooltip('Modifier la photo de profil'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Choisir depuis la galerie'), findsOneWidget);
+        expect(find.text('Supprimer la photo'), findsNothing);
+
+        await tester.tap(find.text('Choisir depuis la galerie'));
+        await tester.pumpAndSettle();
+
+        expect(pickedSource, ImageSource.gallery);
+        expect(putCalled, isTrue);
+        expect(find.text('Photo de profil mise à jour.'), findsOneWidget);
+
+        // Si on rouvre le menu, l'option de suppression est maintenant présente.
+        await tester.tap(find.byTooltip('Modifier la photo de profil'));
+        await tester.pumpAndSettle();
+        expect(find.text('Supprimer la photo'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Supprime la photo via DELETE /users/me/photo (204) et revient aux initiales',
+      (tester) async {
+        var deleteCalled = false;
+
+        await tester.pumpWidget(
+          buildApp((request) async {
+            if (request.method == 'GET' && request.url.path == '/users/me') {
+              return http.Response(
+                jsonEncode({
+                  'userId': 4,
+                  'email': 'camille@univ-tlse3.fr',
+                  'firstName': 'Camille',
+                  'lastName': 'Martin',
+                  'photoUrl': 'http://test.local/photos/user_4.jpg',
+                  'bio': null,
+                  'createdAt': '2026-12-03T10:00:00Z',
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'DELETE' &&
+                request.url.path == '/users/me/photo') {
+              deleteCalled = true;
+              expect(request.headers['Authorization'], 'Bearer jwt-test-token');
+              return http.Response('', 204);
+            }
+            return http.Response('', 404);
+          }),
+        );
+
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Modifier la photo de profil'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Supprimer la photo'), findsOneWidget);
+
+        await tester.tap(find.text('Supprimer la photo'));
+        await tester.pumpAndSettle();
+
+        expect(deleteCalled, isTrue);
+        expect(find.text('Photo de profil supprimée.'), findsOneWidget);
+        expect(find.text('CM'), findsOneWidget);
+
+        // L'option de suppression a bien disparu du menu.
+        await tester.tap(find.byTooltip('Modifier la photo de profil'));
+        await tester.pumpAndSettle();
+        expect(find.text('Supprimer la photo'), findsNothing);
       },
     );
   });

@@ -26,6 +26,16 @@ class UserProfile {
     return parts.isNotEmpty ? parts.join(' ') : email;
   }
 
+  UserProfile withoutPhoto() => UserProfile(
+    userId: userId,
+    email: email,
+    firstName: firstName,
+    lastName: lastName,
+    photoUrl: null,
+    bio: bio,
+    createdAt: createdAt,
+  );
+
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     final rawId = json['userId'];
     final userId = rawId is int
