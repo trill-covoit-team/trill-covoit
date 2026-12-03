@@ -1,5 +1,5 @@
 import 'package:trill_covoit/models/auth_session.dart';
-import 'package:trill_covoit/services/api_client.dart';
+import 'package:trill_covoit/core/network/api_client.dart';
 
 class AuthApiService {
   final ApiClient _client;
@@ -19,6 +19,7 @@ class AuthApiService {
         'password': password,
         'termsAccepted': termsAccepted,
       },
+      authenticated: false,
     );
     return data['message'] as String? ?? 'Compte créé avec succès.';
   }
@@ -34,6 +35,7 @@ class AuthApiService {
         'email': email,
         'code': code,
       },
+      authenticated: false,
     );
     return data['message'] as String? ?? 'Email validé avec succès.';
   }
@@ -49,6 +51,7 @@ class AuthApiService {
         'email': email,
         'password': password,
       },
+      authenticated: false,
     );
     return AuthSession.fromJson(data);
   }

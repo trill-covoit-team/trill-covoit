@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:trill_covoit/exceptions/api_exception.dart';
+import 'package:trill_covoit/core/network/api_exception.dart';
 import 'package:trill_covoit/models/auth_session.dart';
 import 'package:trill_covoit/services/auth_api_service.dart';
 
