@@ -62,6 +62,39 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       _lastNameController.text.trim() != _initialLastName ||
       _bioController.text.trim() != _initialBio;
 
+  bool get _isValid =>
+      _validateFirstName(_firstNameController.text) == null &&
+      _validateLastName(_lastNameController.text) == null &&
+      _validateBio(_bioController.text) == null;
+
+  String? _validateFirstName(String? value) {
+    final trimmed = (value ?? '').trim();
+    if (trimmed.isEmpty) {
+      return _initialFirstName.isNotEmpty ? '2 caractères minimum.' : null;
+    }
+    if (trimmed.length < 2) {
+      return '2 caractères minimum.';
+    }
+    if (trimmed.length > 100) {
+      return '100 caractères maximum.';
+    }
+    return null;
+  }
+
+  String? _validateLastName(String? value) {
+    if ((value ?? '').trim().length > 100) {
+      return '100 caractères maximum.';
+    }
+    return null;
+  }
+
+  String? _validateBio(String? value) {
+    if ((value ?? '').trim().length > 500) {
+      return '500 caractères maximum.';
+    }
+    return null;
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate() || !_hasChanges) return;
 
@@ -112,19 +145,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 labelText: 'Prénom',
                 errorText: fieldErrors?['firstName'] as String?,
               ),
-              validator: (value) {
-                final trimmed = (value ?? '').trim();
-                if (trimmed.isEmpty) {
-                  if (_initialFirstName.isNotEmpty) {
-                    return 'Le prénom doit contenir entre 2 et 100 caractères.';
-                  }
-                  return null;
-                }
-                if (trimmed.length < 2 || trimmed.length > 100) {
-                  return 'Le prénom doit contenir entre 2 et 100 caractères.';
-                }
-                return null;
-              },
+              validator: _validateFirstName,
             ),
             const SizedBox(height: AppSpace.s12),
             TextFormField(
@@ -138,13 +159,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 hintText: 'Optionnel',
                 errorText: fieldErrors?['lastName'] as String?,
               ),
-              validator: (value) {
-                final trimmed = (value ?? '').trim();
-                if (trimmed.length > 100) {
-                  return 'Le nom ne doit pas dépasser 100 caractères.';
-                }
-                return null;
-              },
+              validator: _validateLastName,
             ),
             const SizedBox(height: AppSpace.s12),
             TextFormField(
@@ -158,17 +173,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 alignLabelWithHint: true,
                 errorText: fieldErrors?['bio'] as String?,
               ),
-              validator: (value) {
-                final trimmed = (value ?? '').trim();
-                if (trimmed.length > 500) {
-                  return 'La bio ne doit pas dépasser 500 caractères.';
-                }
-                return null;
-              },
+              validator: _validateBio,
             ),
             const SizedBox(height: AppSpace.s24),
             FilledButton(
-              onPressed: _hasChanges && !provider.isUpdating ? _submit : null,
+              onPressed: _hasChanges && _isValid && !provider.isUpdating
+                  ? _submit
+                  : null,
               child: provider.isUpdating
                   ? SizedBox(
                       height: 20,

@@ -71,7 +71,7 @@ void main() {
         expect(find.byType(CircularProgressIndicator), findsNothing);
         expect(find.text('Camille Martin'), findsOneWidget);
         expect(find.text('CM'), findsOneWidget);
-        expect(find.text('camille@univ-tlse3.fr'), findsNWidgets(2));
+        expect(find.text('camille@univ-tlse3.fr'), findsOneWidget);
         expect(
           find.text('Étudiante en informatique, trajets quotidiens.'),
           findsOneWidget,

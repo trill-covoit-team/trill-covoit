@@ -94,7 +94,6 @@ class _ProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
     return Column(
       children: [
@@ -107,16 +106,6 @@ class _ProfileHeader extends StatelessWidget {
           ),
           textAlign: TextAlign.center,
         ),
-        if (profile.displayName != profile.email) ...[
-          const SizedBox(height: AppSpace.s4),
-          Text(
-            profile.email,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurface.withValues(alpha: 0.7),
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
       ],
     );
   }
