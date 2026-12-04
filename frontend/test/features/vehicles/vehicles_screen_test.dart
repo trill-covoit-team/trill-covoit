@@ -208,4 +208,189 @@ void main() {
       },
     );
   });
+
+  group('VehiclesScreen — POST /users/me/vehicles', () {
+    testWidgets(
+      'Ajoute un véhicule via POST /users/me/vehicles et met à jour la liste',
+      (tester) async {
+        Map<String, dynamic>? sentPostBody;
+
+        await tester.pumpWidget(
+          buildApp((request) async {
+            if (request.method == 'GET' &&
+                request.url.path == '/users/me/vehicles') {
+              return http.Response(
+                jsonEncode([]),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'POST' &&
+                request.url.path == '/users/me/vehicles') {
+              expect(request.headers['Authorization'], 'Bearer jwt-test-token');
+              sentPostBody = jsonDecode(request.body) as Map<String, dynamic>;
+              return http.Response(
+                jsonEncode({
+                  'vehicleId': 5,
+                  'brand': 'Renault',
+                  'model': 'Clio',
+                  'passengerCapacity': 4,
+                }),
+                201,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response('', 404);
+          }),
+        );
+
+        await tester.pumpAndSettle();
+
+        expect(find.text('Aucun véhicule enregistré'), findsOneWidget);
+
+        await tester.tap(find.text('Ajouter'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ajouter un véhicule'), findsOneWidget);
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Marque'),
+          '  Renault  ',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Modèle'),
+          ' Clio ',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Nombre de places passagers'),
+          '4',
+        );
+        await tester.pump();
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Ajouter'));
+        await tester.pumpAndSettle();
+
+        expect(sentPostBody, {
+          'brand': 'Renault',
+          'model': 'Clio',
+          'passengerCapacity': 4,
+        });
+
+        expect(find.text('Mes véhicules'), findsOneWidget);
+        expect(find.text('Véhicule ajouté.'), findsOneWidget);
+        expect(find.text('Renault Clio'), findsOneWidget);
+        expect(find.text('4 places passagers'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Reste sur le formulaire et affiche les erreurs backend en cas d\'échec du POST',
+      (tester) async {
+        await tester.pumpWidget(
+          buildApp((request) async {
+            if (request.method == 'GET') {
+              return http.Response(
+                jsonEncode([]),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response(
+              jsonEncode({
+                'code': 'VALIDATION_ERROR',
+                'message': 'Données du véhicule invalides.',
+                'fieldErrors': {
+                  'brand': 'Marque refusée par le serveur.',
+                  'passengerCapacity': 'Capacité invalide.',
+                },
+              }),
+              400,
+              headers: {'content-type': 'application/json'},
+            );
+          }),
+        );
+
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Ajouter'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Marque'),
+          'Renault',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Modèle'),
+          'Clio',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Nombre de places passagers'),
+          '4',
+        );
+        await tester.pump();
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Ajouter'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ajouter un véhicule'), findsOneWidget);
+        expect(find.text('Données du véhicule invalides.'), findsOneWidget);
+        expect(find.text('Marque refusée par le serveur.'), findsOneWidget);
+        expect(find.text('Capacité invalide.'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Ne valide les autres champs qu\'à la soumission et bloque le POST si invalide',
+      (tester) async {
+        var postCalled = false;
+
+        await tester.pumpWidget(
+          buildApp((request) async {
+            if (request.method == 'GET') {
+              return http.Response(
+                jsonEncode([]),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'POST') {
+              postCalled = true;
+            }
+            return http.Response('', 404);
+          }),
+        );
+
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Ajouter'));
+        await tester.pumpAndSettle();
+
+        // Remplir le premier champ ne doit pas déclencher d'erreur sur les autres.
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Marque'),
+          'Renault',
+        );
+        await tester.pump();
+
+        expect(
+          find.text('Le modèle du véhicule est obligatoire.'),
+          findsNothing,
+        );
+
+        // La soumission déclenche la validation sans envoyer de POST.
+        await tester.tap(find.widgetWithText(FilledButton, 'Ajouter'));
+        await tester.pump();
+
+        expect(postCalled, isFalse);
+        expect(
+          find.text('Le modèle du véhicule est obligatoire.'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Le nombre de places du véhicule est obligatoire.'),
+          findsOneWidget,
+        );
+      },
+    );
+  });
 }

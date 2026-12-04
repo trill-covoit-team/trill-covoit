@@ -4,6 +4,7 @@ import 'package:trill_covoit/core/theme/tokens.dart';
 import 'package:trill_covoit/core/widgets/app_error_banner.dart';
 import 'package:trill_covoit/core/widgets/app_error_state.dart';
 import 'package:trill_covoit/features/vehicles/vehicle.dart';
+import 'package:trill_covoit/features/vehicles/vehicle_form_screen.dart';
 import 'package:trill_covoit/features/vehicles/vehicle_provider.dart';
 
 class VehiclesScreen extends StatefulWidget {
@@ -30,6 +31,19 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Mes véhicules')),
       body: _buildBody(context, provider),
+      floatingActionButton: provider.hasLoaded
+          ? FloatingActionButton.extended(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const VehicleFormScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Ajouter'),
+            )
+          : null,
     );
   }
 
@@ -53,7 +67,12 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
       onRefresh: () => context.read<VehicleProvider>().loadVehicles(),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(AppSpace.s16),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.s16,
+          AppSpace.s16,
+          AppSpace.s16,
+          88,
+        ),
         children: [
           if (provider.errorMessage != null) ...[
             AppErrorBanner(message: provider.errorMessage!),
