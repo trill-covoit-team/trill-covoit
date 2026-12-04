@@ -3,9 +3,11 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/theme/tokens.dart';
 import 'package:trill_covoit/core/widgets/app_error_banner.dart';
+import 'package:trill_covoit/core/widgets/app_error_state.dart';
 import 'package:trill_covoit/features/user/edit_profile_screen.dart';
 import 'package:trill_covoit/features/user/user_profile.dart';
 import 'package:trill_covoit/features/user/user_provider.dart';
+import 'package:trill_covoit/features/vehicles/vehicles_screen.dart';
 
 typedef PickedPhoto = ({List<int> bytes, String filename});
 typedef PhotoPickerCallback = Future<PickedPhoto?> Function(ImageSource source);
@@ -164,7 +166,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     }
 
     if (provider.errorMessage != null && provider.profile == null) {
-      return _ErrorState(
+      return AppErrorState(
         message: provider.errorMessage!,
         onRetry: () => context.read<UserProvider>().loadProfile(),
       );
@@ -199,6 +201,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const Divider(),
           const SizedBox(height: AppSpace.s16),
           _ProfileBioSection(bio: profile.bio),
+          const SizedBox(height: AppSpace.s24),
+          _VehiclesEntryCard(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const VehiclesScreen()),
+              );
+            },
+          ),
           const SizedBox(height: AppSpace.s24),
           _MemberSinceRow(createdAt: profile.createdAt),
         ],
@@ -443,34 +453,31 @@ class _MemberSinceRow extends StatelessWidget {
   }
 }
 
-class _ErrorState extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
+class _VehiclesEntryCard extends StatelessWidget {
+  final VoidCallback onTap;
 
-  const _ErrorState({required this.message, required this.onRetry});
+  const _VehiclesEntryCard({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.s24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, size: 48, color: colors.error),
-            const SizedBox(height: AppSpace.s12),
-            Text(
-              message,
-              style: theme.textTheme.bodyLarge,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpace.s16),
-            FilledButton(onPressed: onRetry, child: const Text('Réessayer')),
-          ],
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: Icon(Icons.directions_car_outlined, color: colors.primary),
+        title: Text(
+          'Mes véhicules',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w500,
+          ),
         ),
+        trailing: Icon(
+          Icons.chevron_right,
+          color: colors.onSurface.withValues(alpha: 0.65),
+        ),
+        onTap: onTap,
       ),
     );
   }
