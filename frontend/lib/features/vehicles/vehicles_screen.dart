@@ -82,7 +82,16 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
             const _EmptyState()
           else
             for (final vehicle in provider.vehicles) ...[
-              _VehicleCard(vehicle: vehicle),
+              _VehicleCard(
+                vehicle: vehicle,
+                onEdit: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => VehicleFormScreen(vehicle: vehicle),
+                    ),
+                  );
+                },
+              ),
               const SizedBox(height: AppSpace.s12),
             ],
         ],
@@ -93,8 +102,9 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
 
 class _VehicleCard extends StatelessWidget {
   final Vehicle vehicle;
+  final VoidCallback onEdit;
 
-  const _VehicleCard({required this.vehicle});
+  const _VehicleCard({required this.vehicle, required this.onEdit});
 
   String get _capacityLabel {
     final seats = vehicle.passengerCapacity;
@@ -141,6 +151,11 @@ class _VehicleCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        trailing: IconButton(
+          icon: const Icon(Icons.edit_outlined),
+          tooltip: 'Modifier le véhicule',
+          onPressed: onEdit,
         ),
       ),
     );

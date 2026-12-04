@@ -3,10 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/theme/tokens.dart';
 import 'package:trill_covoit/core/widgets/app_error_banner.dart';
+import 'package:trill_covoit/features/vehicles/vehicle.dart';
 import 'package:trill_covoit/features/vehicles/vehicle_provider.dart';
 
 class VehicleFormScreen extends StatefulWidget {
-  const VehicleFormScreen({super.key});
+  final Vehicle? vehicle;
+
+  const VehicleFormScreen({super.key, this.vehicle});
 
   @override
   State<VehicleFormScreen> createState() => _VehicleFormScreenState();
@@ -17,14 +20,23 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
   late final TextEditingController _brandController;
   late final TextEditingController _modelController;
   late final TextEditingController _capacityController;
+
+  late final String _initialBrand;
+  late final String _initialModel;
   bool _hasSubmitted = false;
+
+  bool get _isEditing => widget.vehicle != null;
 
   @override
   void initState() {
     super.initState();
-    _brandController = TextEditingController();
-    _modelController = TextEditingController();
-    _capacityController = TextEditingController();
+    _initialBrand = widget.vehicle?.brand.trim() ?? '';
+    _initialModel = widget.vehicle?.model.trim() ?? '';
+    final initialCapacity = widget.vehicle?.passengerCapacity.toString() ?? '';
+
+    _brandController = TextEditingController(text: _initialBrand);
+    _modelController = TextEditingController(text: _initialModel);
+    _capacityController = TextEditingController(text: initialCapacity);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -42,29 +54,58 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
 
   void _onFieldChanged() {
     context.read<VehicleProvider>().clearSubmitError();
+    if (_isEditing) {
+      setState(() {});
+    }
+  }
+
+  bool get _hasChanges {
+    if (!_isEditing) return true;
+    final currentCapacity = int.tryParse(_capacityController.text.trim());
+    return _brandController.text.trim() != _initialBrand ||
+        _modelController.text.trim() != _initialModel ||
+        currentCapacity != widget.vehicle!.passengerCapacity;
   }
 
   Future<void> _submit() async {
     if (!_hasSubmitted) {
       setState(() => _hasSubmitted = true);
     }
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate() || !_hasChanges) return;
 
     final brand = _brandController.text.trim();
     final model = _modelController.text.trim();
     final capacity = int.parse(_capacityController.text.trim());
 
-    final ok = await context.read<VehicleProvider>().createVehicle(
-      brand: brand,
-      model: model,
-      passengerCapacity: capacity,
-    );
+    final provider = context.read<VehicleProvider>();
+    final bool ok;
+    if (_isEditing) {
+      final existing = widget.vehicle!;
+      ok = await provider.updateVehicle(
+        vehicleId: existing.vehicleId,
+        brand: brand != _initialBrand ? brand : null,
+        model: model != _initialModel ? model : null,
+        passengerCapacity: capacity != existing.passengerCapacity
+            ? capacity
+            : null,
+      );
+    } else {
+      ok = await provider.createVehicle(
+        brand: brand,
+        model: model,
+        passengerCapacity: capacity,
+      );
+    }
 
     if (!mounted) return;
     if (ok) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Véhicule ajouté.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _isEditing ? 'Véhicule mis à jour.' : 'Véhicule ajouté.',
+          ),
+        ),
+      );
       Navigator.of(context).pop();
     }
   }
@@ -76,7 +117,11 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     final fieldErrors = provider.fieldErrors;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ajouter un véhicule')),
+      appBar: AppBar(
+        title: Text(
+          _isEditing ? 'Modifier le véhicule' : 'Ajouter un véhicule',
+        ),
+      ),
       body: Form(
         key: _formKey,
         autovalidateMode: _hasSubmitted
@@ -145,7 +190,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) {
-                if (!provider.isSubmitting) _submit();
+                if (_hasChanges && !provider.isSubmitting) _submit();
               },
               decoration: InputDecoration(
                 labelText: 'Nombre de places passagers',
@@ -166,7 +211,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             ),
             const SizedBox(height: AppSpace.s24),
             FilledButton(
-              onPressed: provider.isSubmitting ? null : _submit,
+              onPressed: _hasChanges && !provider.isSubmitting ? _submit : null,
               child: provider.isSubmitting
                   ? SizedBox(
                       height: 20,
@@ -176,7 +221,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
                         color: colors.onPrimary,
                       ),
                     )
-                  : const Text('Ajouter'),
+                  : Text(_isEditing ? 'Enregistrer' : 'Ajouter'),
             ),
           ],
         ),

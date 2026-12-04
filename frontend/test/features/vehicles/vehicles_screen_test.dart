@@ -393,4 +393,132 @@ void main() {
       },
     );
   });
+
+  group('VehiclesScreen — PATCH /users/me/vehicles/{vehicleId}', () {
+    testWidgets(
+      'Modifie un véhicule via PATCH en n\'envoyant que les champs changés',
+      (tester) async {
+        Map<String, dynamic>? sentPatchBody;
+
+        await tester.pumpWidget(
+          buildApp((request) async {
+            if (request.method == 'GET' &&
+                request.url.path == '/users/me/vehicles') {
+              return http.Response(
+                jsonEncode([
+                  {
+                    'vehicleId': 5,
+                    'brand': 'Renault',
+                    'model': 'Clio',
+                    'passengerCapacity': 4,
+                  },
+                ]),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'PATCH' &&
+                request.url.path == '/users/me/vehicles/5') {
+              expect(request.headers['Authorization'], 'Bearer jwt-test-token');
+              sentPatchBody = jsonDecode(request.body) as Map<String, dynamic>;
+              return http.Response(
+                jsonEncode({
+                  'vehicleId': 5,
+                  'brand': 'Renault',
+                  'model': 'Clio V',
+                  'passengerCapacity': 3,
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response('', 404);
+          }),
+        );
+
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(Icons.edit_outlined));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Modifier le véhicule'), findsOneWidget);
+        final saveButtonBefore = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Enregistrer'),
+        );
+        expect(saveButtonBefore.onPressed, isNull);
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Modèle'),
+          'Clio V',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Nombre de places passagers'),
+          '3',
+        );
+        await tester.pump();
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+        await tester.pumpAndSettle();
+
+        expect(sentPatchBody, {'model': 'Clio V', 'passengerCapacity': 3});
+
+        expect(find.text('Mes véhicules'), findsOneWidget);
+        expect(find.text('Véhicule mis à jour.'), findsOneWidget);
+        expect(find.text('Renault Clio V'), findsOneWidget);
+        expect(find.text('3 places passagers'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Reste sur le formulaire et affiche le message en cas de conflit 409',
+      (tester) async {
+        const conflictMessage =
+            'La capacité ne peut pas être inférieure aux places proposées sur un trajet publié.';
+
+        await tester.pumpWidget(
+          buildApp((request) async {
+            if (request.method == 'GET') {
+              return http.Response(
+                jsonEncode([
+                  {
+                    'vehicleId': 5,
+                    'brand': 'Renault',
+                    'model': 'Clio',
+                    'passengerCapacity': 4,
+                  },
+                ]),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response(
+              jsonEncode({
+                'code': 'VEHICLE_CAPACITY_CONFLICT',
+                'message': conflictMessage,
+              }),
+              409,
+              headers: {'content-type': 'application/json'},
+            );
+          }),
+        );
+
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(Icons.edit_outlined));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Nombre de places passagers'),
+          '2',
+        );
+        await tester.pump();
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Modifier le véhicule'), findsOneWidget);
+        expect(find.text(conflictMessage), findsOneWidget);
+      },
+    );
+  });
 }

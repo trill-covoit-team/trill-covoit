@@ -34,6 +34,27 @@ class VehicleApiService {
     return _parseVehicle(data);
   }
 
+  /// Met à jour les champs fournis d'un véhicule.
+  /// Les paramètres `null` sont omis du JSON.
+  Future<Vehicle> updateVehicle({
+    required int vehicleId,
+    String? brand,
+    String? model,
+    int? passengerCapacity,
+  }) async {
+    final body = <String, dynamic>{
+      if (brand != null) 'brand': brand.trim(),
+      if (model != null) 'model': model.trim(),
+      'passengerCapacity': ?passengerCapacity,
+    };
+
+    final data = await _client.patch(
+      '/users/me/vehicles/$vehicleId',
+      body: body,
+    );
+    return _parseVehicle(data);
+  }
+
   Vehicle _parseVehicle(dynamic data) {
     if (data is! Map<String, dynamic>) {
       throw const ApiException(message: 'Réponse invalide du serveur.');

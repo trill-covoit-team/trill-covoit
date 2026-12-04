@@ -70,6 +70,24 @@ class VehicleProvider extends ChangeNotifier {
     _hasLoaded = true;
   });
 
+  /// Met à jour un véhicule existant. Retourne `true` en cas de succès.
+  Future<bool> updateVehicle({
+    required int vehicleId,
+    String? brand,
+    String? model,
+    int? passengerCapacity,
+  }) => _runMutation(() async {
+    final updated = await _apiService.updateVehicle(
+      vehicleId: vehicleId,
+      brand: brand,
+      model: model,
+      passengerCapacity: passengerCapacity,
+    );
+    _vehicles = _vehicles
+        .map((v) => v.vehicleId == vehicleId ? updated : v)
+        .toList();
+  });
+
   Future<bool> _runMutation(Future<void> Function() action) async {
     if (_isSubmitting) return false;
 
