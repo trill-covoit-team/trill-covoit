@@ -521,4 +521,120 @@ void main() {
       },
     );
   });
+
+  group('VehiclesScreen — DELETE /users/me/vehicles/{vehicleId}', () {
+    testWidgets(
+      'Demande confirmation, annule sans appel API, puis supprime via DELETE (204)',
+      (tester) async {
+        var deleteCalls = 0;
+
+        await tester.pumpWidget(
+          buildApp((request) async {
+            if (request.method == 'GET' &&
+                request.url.path == '/users/me/vehicles') {
+              return http.Response(
+                jsonEncode([
+                  {
+                    'vehicleId': 5,
+                    'brand': 'Renault',
+                    'model': 'Clio',
+                    'passengerCapacity': 4,
+                  },
+                ]),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'DELETE' &&
+                request.url.path == '/users/me/vehicles/5') {
+              deleteCalls++;
+              expect(request.headers['Authorization'], 'Bearer jwt-test-token');
+              return http.Response('', 204);
+            }
+            return http.Response('', 404);
+          }),
+        );
+
+        await tester.pumpAndSettle();
+
+        // Annulation depuis la boîte de dialogue : aucun appel DELETE.
+        await tester.tap(find.byIcon(Icons.delete_outline));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Supprimer ce véhicule ?'), findsOneWidget);
+        expect(
+          find.text('Voulez-vous vraiment supprimer Renault Clio ?'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.text('Annuler'));
+        await tester.pumpAndSettle();
+
+        expect(deleteCalls, 0);
+        expect(find.text('Renault Clio'), findsOneWidget);
+
+        // Confirmation : envoi du DELETE et retrait de la liste.
+        await tester.tap(find.byIcon(Icons.delete_outline));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Supprimer'));
+        await tester.pumpAndSettle();
+
+        expect(deleteCalls, 1);
+        expect(find.text('Véhicule supprimé.'), findsOneWidget);
+        expect(find.text('Renault Clio'), findsNothing);
+        expect(find.text('Aucun véhicule enregistré'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Conserve le véhicule et affiche le message en cas de conflit 409 (VEHICLE_IN_USE)',
+      (tester) async {
+        const conflictMessage =
+            'Impossible de supprimer un véhicule utilisé par un trajet publié.';
+
+        await tester.pumpWidget(
+          buildApp((request) async {
+            if (request.method == 'GET') {
+              return http.Response(
+                jsonEncode([
+                  {
+                    'vehicleId': 5,
+                    'brand': 'Renault',
+                    'model': 'Clio',
+                    'passengerCapacity': 4,
+                  },
+                ]),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'DELETE' &&
+                request.url.path == '/users/me/vehicles/5') {
+              return http.Response(
+                jsonEncode({
+                  'code': 'VEHICLE_IN_USE',
+                  'message': conflictMessage,
+                }),
+                409,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response('', 404);
+          }),
+        );
+
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(Icons.delete_outline));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Supprimer'));
+        await tester.pumpAndSettle();
+
+        expect(find.text(conflictMessage), findsOneWidget);
+        expect(find.text('Renault Clio'), findsOneWidget);
+      },
+    );
+  });
 }

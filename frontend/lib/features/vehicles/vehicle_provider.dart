@@ -88,6 +88,12 @@ class VehicleProvider extends ChangeNotifier {
         .toList();
   });
 
+  /// Supprime un véhicule de l'utilisateur authentifié. Retourne `true` en cas de succès.
+  Future<bool> deleteVehicle(int vehicleId) => _runMutation(() async {
+    await _apiService.deleteVehicle(vehicleId);
+    _vehicles = _vehicles.where((v) => v.vehicleId != vehicleId).toList();
+  });
+
   Future<bool> _runMutation(Future<void> Function() action) async {
     if (_isSubmitting) return false;
 

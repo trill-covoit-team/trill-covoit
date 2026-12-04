@@ -55,6 +55,11 @@ class VehicleApiService {
     return _parseVehicle(data);
   }
 
+  /// Supprime un véhicule de l'utilisateur authentifié.
+  Future<void> deleteVehicle(int vehicleId) async {
+    await _client.delete('/users/me/vehicles/$vehicleId');
+  }
+
   Vehicle _parseVehicle(dynamic data) {
     if (data is! Map<String, dynamic>) {
       throw const ApiException(message: 'Réponse invalide du serveur.');

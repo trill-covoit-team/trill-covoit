@@ -24,6 +24,47 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
     });
   }
 
+  Future<void> _confirmAndDelete(Vehicle vehicle) async {
+    final colors = Theme.of(context).colorScheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Supprimer ce véhicule ?'),
+        content: Text(
+          'Voulez-vous vraiment supprimer ${vehicle.displayName} ?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: colors.error),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final provider = context.read<VehicleProvider>();
+    final ok = await provider.deleteVehicle(vehicle.vehicleId);
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Véhicule supprimé.'
+              : (provider.submitErrorMessage ??
+                    'Impossible de supprimer le véhicule.'),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<VehicleProvider>();
@@ -84,13 +125,18 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
             for (final vehicle in provider.vehicles) ...[
               _VehicleCard(
                 vehicle: vehicle,
-                onEdit: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => VehicleFormScreen(vehicle: vehicle),
-                    ),
-                  );
-                },
+                onEdit: provider.isSubmitting
+                    ? null
+                    : () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => VehicleFormScreen(vehicle: vehicle),
+                          ),
+                        );
+                      },
+                onDelete: provider.isSubmitting
+                    ? null
+                    : () => _confirmAndDelete(vehicle),
               ),
               const SizedBox(height: AppSpace.s12),
             ],
@@ -102,9 +148,14 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
 
 class _VehicleCard extends StatelessWidget {
   final Vehicle vehicle;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
-  const _VehicleCard({required this.vehicle, required this.onEdit});
+  const _VehicleCard({
+    required this.vehicle,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   String get _capacityLabel {
     final seats = vehicle.passengerCapacity;
@@ -152,10 +203,21 @@ class _VehicleCard extends StatelessWidget {
             ],
           ),
         ),
-        trailing: IconButton(
-          icon: const Icon(Icons.edit_outlined),
-          tooltip: 'Modifier le véhicule',
-          onPressed: onEdit,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Modifier le véhicule',
+              onPressed: onEdit,
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              color: colors.error,
+              tooltip: 'Supprimer le véhicule',
+              onPressed: onDelete,
+            ),
+          ],
         ),
       ),
     );
