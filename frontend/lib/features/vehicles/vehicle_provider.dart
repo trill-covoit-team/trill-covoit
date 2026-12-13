@@ -66,7 +66,7 @@ class VehicleProvider extends ChangeNotifier {
       model: model,
       passengerCapacity: passengerCapacity,
     );
-    _vehicles = [..._vehicles, created];
+    _vehicles = [created, ..._vehicles];
     _hasLoaded = true;
   });
 

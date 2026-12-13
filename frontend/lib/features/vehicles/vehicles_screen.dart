@@ -73,7 +73,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
       appBar: AppBar(title: const Text('Mes véhicules')),
       body: _buildBody(context, provider),
       floatingActionButton: provider.hasLoaded
-          ? FloatingActionButton.extended(
+          ? FloatingActionButton(
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -81,8 +81,8 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                   ),
                 );
               },
-              icon: const Icon(Icons.add),
-              label: const Text('Ajouter'),
+              tooltip: 'Ajouter un véhicule',
+              child: const Icon(Icons.add),
             )
           : null,
     );

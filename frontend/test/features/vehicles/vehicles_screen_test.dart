@@ -248,7 +248,7 @@ void main() {
 
         expect(find.text('Aucun véhicule enregistré'), findsOneWidget);
 
-        await tester.tap(find.text('Ajouter'));
+        await tester.tap(find.byTooltip('Ajouter un véhicule'));
         await tester.pumpAndSettle();
 
         expect(find.text('Ajouter un véhicule'), findsOneWidget);
@@ -312,7 +312,7 @@ void main() {
 
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Ajouter'));
+        await tester.tap(find.byTooltip('Ajouter un véhicule'));
         await tester.pumpAndSettle();
 
         await tester.enterText(
@@ -362,7 +362,7 @@ void main() {
 
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Ajouter'));
+        await tester.tap(find.byTooltip('Ajouter un véhicule'));
         await tester.pumpAndSettle();
 
         // Remplir le premier champ ne doit pas déclencher d'erreur sur les autres.
