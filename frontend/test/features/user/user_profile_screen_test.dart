@@ -76,7 +76,7 @@ void main() {
           find.text('Étudiante en informatique, trajets quotidiens.'),
           findsOneWidget,
         );
-        expect(find.text('décembre 2026'), findsOneWidget);
+        expect(find.text('Membre depuis décembre 2026'), findsOneWidget);
       },
     );
 
@@ -104,9 +104,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('E'), findsOneWidget);
-        expect(find.text('etudiant@univ-tlse3.fr'), findsNWidgets(2));
+        expect(find.text('etudiant@univ-tlse3.fr'), findsOneWidget);
         expect(find.text('Aucune bio renseignée.'), findsOneWidget);
-        expect(find.text('janvier 2026'), findsOneWidget);
+        expect(find.text('Membre depuis janvier 2026'), findsOneWidget);
       },
     );
 

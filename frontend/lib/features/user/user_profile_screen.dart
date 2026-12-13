@@ -71,15 +71,22 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       onRefresh: () => context.read<UserProvider>().loadProfile(),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(AppSpace.s16),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.s16,
+          vertical: AppSpace.s24,
+        ),
         children: [
           if (provider.errorMessage != null) ...[
             AppErrorBanner(message: provider.errorMessage!),
             const SizedBox(height: AppSpace.s16),
           ],
           _ProfileHeader(profile: profile),
+          const SizedBox(height: AppSpace.s16),
+          const Divider(),
+          const SizedBox(height: AppSpace.s16),
+          _ProfileBioSection(bio: profile.bio),
           const SizedBox(height: AppSpace.s24),
-          _ProfileDetailsCard(profile: profile),
+          _MemberSinceRow(createdAt: profile.createdAt),
         ],
       ),
     );
@@ -94,6 +101,8 @@ class _ProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final showEmailSubtitle = profile.displayName != profile.email;
 
     return Column(
       children: [
@@ -106,6 +115,16 @@ class _ProfileHeader extends StatelessWidget {
           ),
           textAlign: TextAlign.center,
         ),
+        if (showEmailSubtitle) ...[
+          const SizedBox(height: AppSpace.s4),
+          Text(
+            profile.email,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurface.withValues(alpha: 0.65),
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ],
     );
   }
@@ -159,44 +178,45 @@ class _ProfileAvatar extends StatelessWidget {
   }
 }
 
-class _ProfileDetailsCard extends StatelessWidget {
-  final UserProfile profile;
+class _ProfileBioSection extends StatelessWidget {
+  final String? bio;
 
-  const _ProfileDetailsCard({required this.profile});
+  const _ProfileBioSection({required this.bio});
 
   @override
   Widget build(BuildContext context) {
-    final hasBio = profile.bio != null && profile.bio!.trim().isNotEmpty;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final hasBio = bio != null && bio!.trim().isNotEmpty;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.s16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _InfoRow(
-              icon: Icons.mail_outline,
-              label: 'Adresse email',
-              value: profile.email,
-            ),
-            const Divider(height: AppSpace.s24),
-            _InfoRow(
-              icon: Icons.person_outline,
-              label: 'À propos',
-              value: hasBio ? profile.bio!.trim() : 'Aucune bio renseignée.',
-              isPlaceholder: !hasBio,
-            ),
-            const Divider(height: AppSpace.s24),
-            _InfoRow(
-              icon: Icons.calendar_today_outlined,
-              label: 'Membre depuis',
-              value: _formatDate(profile.createdAt.toLocal()),
-            ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'À propos',
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: colors.onSurface.withValues(alpha: 0.7),
+            fontWeight: FontWeight.w600,
+          ),
         ),
-      ),
+        const SizedBox(height: AppSpace.s8),
+        Text(
+          hasBio ? bio!.trim() : 'Aucune bio renseignée.',
+          style: theme.textTheme.bodyLarge?.copyWith(
+            height: 1.5,
+            fontStyle: hasBio ? null : FontStyle.italic,
+            color: hasBio ? null : colors.onSurface.withValues(alpha: 0.55),
+          ),
+        ),
+      ],
     );
   }
+}
+
+class _MemberSinceRow extends StatelessWidget {
+  final DateTime createdAt;
+
+  const _MemberSinceRow({required this.createdAt});
 
   static const _frenchMonths = [
     'janvier',
@@ -217,20 +237,6 @@ class _ProfileDetailsCard extends StatelessWidget {
     final month = _frenchMonths[date.month - 1];
     return '$month ${date.year}';
   }
-}
-
-class _InfoRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final bool isPlaceholder;
-
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.isPlaceholder = false,
-  });
 
   @override
   Widget build(BuildContext context) {
@@ -238,31 +244,17 @@ class _InfoRow extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 20, color: colors.primary),
-        const SizedBox(width: AppSpace.s12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: colors.onSurface.withValues(alpha: 0.65),
-                ),
-              ),
-              const SizedBox(height: AppSpace.s4),
-              Text(
-                value,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontStyle: isPlaceholder ? FontStyle.italic : null,
-                  color: isPlaceholder
-                      ? colors.onSurface.withValues(alpha: 0.6)
-                      : null,
-                ),
-              ),
-            ],
+        Icon(
+          Icons.calendar_today_outlined,
+          size: 15,
+          color: colors.onSurface.withValues(alpha: 0.5),
+        ),
+        const SizedBox(width: AppSpace.s8),
+        Text(
+          'Membre depuis ${_formatDate(createdAt.toLocal())}',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.onSurface.withValues(alpha: 0.55),
           ),
         ),
       ],
