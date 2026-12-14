@@ -82,6 +82,51 @@ class ApiClient {
     return _handleResponse(response);
   }
 
+  /// Exécute une requête DELETE (attend une réponse 204 No Content).
+  Future<void> delete(
+    String path, {
+    Map<String, String>? headers,
+    bool authenticated = true,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final combinedHeaders = _buildHeaders(
+      headers: headers,
+      authenticated: authenticated,
+    );
+
+    final response = await _sendRequest(
+      () => _client.delete(uri, headers: combinedHeaders),
+    );
+
+    _handleResponse(response);
+  }
+
+  /// Exécute une requête PUT multipart/form-data pour envoyer un fichier.
+  Future<dynamic> putMultipart(
+    String path, {
+    required String fieldName,
+    required List<int> bytes,
+    required String filename,
+    Map<String, String>? headers,
+    bool authenticated = true,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final request = http.MultipartRequest('PUT', uri)
+      ..headers.addAll(
+        _buildHeaders(headers: headers, authenticated: authenticated),
+      )
+      ..files.add(
+        http.MultipartFile.fromBytes(fieldName, bytes, filename: filename),
+      );
+
+    final response = await _sendRequest(() async {
+      final streamedResponse = await _client.send(request);
+      return http.Response.fromStream(streamedResponse);
+    });
+
+    return _handleResponse(response);
+  }
+
   Map<String, String> _buildHeaders({
     Map<String, String>? headers,
     bool includeJsonContentType = false,

@@ -64,6 +64,20 @@ class UserProvider extends ChangeNotifier {
     );
   });
 
+  /// Met à jour la photo de profil. Retourne `true` en cas de succès.
+  Future<bool> updatePhoto({
+    required List<int> bytes,
+    required String filename,
+  }) => _runUpdate(() async {
+    _profile = await _apiService.updatePhoto(bytes: bytes, filename: filename);
+  });
+
+  /// Supprime la photo de profil. Retourne `true` en cas de succès.
+  Future<bool> deletePhoto() => _runUpdate(() async {
+    await _apiService.deletePhoto();
+    _profile = _profile?.withoutPhoto();
+  });
+
   Future<bool> _runUpdate(Future<void> Function() action) async {
     if (_isUpdating) return false;
 
