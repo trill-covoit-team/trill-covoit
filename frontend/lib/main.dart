@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-
-import 'core/theme/app_theme.dart';
+import 'package:trill_covoit/core/theme/app_theme.dart';
+import 'package:trill_covoit/features/auth/landing_screen.dart';
 
 void main() {
   runApp(const MainApp());
@@ -17,11 +17,7 @@ class MainApp extends StatelessWidget {
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
       debugShowCheckedModeBanner: false,
-      home: const Scaffold(
-        body: Center(
-          child: Text('TRILL Covoit’'),
-        ),
-      ),
+      home: const LandingScreen(),
     );
   }
 }
