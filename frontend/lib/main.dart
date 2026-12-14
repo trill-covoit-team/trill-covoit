@@ -6,52 +6,172 @@ import 'package:trill_covoit/core/network/api_client.dart';
 import 'package:trill_covoit/core/theme/app_theme.dart';
 import 'package:trill_covoit/features/auth/auth_api_service.dart';
 import 'package:trill_covoit/features/auth/auth_provider.dart';
+import 'package:trill_covoit/features/auth/auth_session.dart';
 import 'package:trill_covoit/features/auth/landing_screen.dart';
+import 'package:trill_covoit/features/auth/login_screen.dart';
 import 'package:trill_covoit/features/auth/register_screen.dart';
+import 'package:trill_covoit/features/user/user_api_service.dart';
+import 'package:trill_covoit/features/user/user_profile_screen.dart';
+import 'package:trill_covoit/features/user/user_provider.dart';
+import 'package:trill_covoit/features/vehicles/vehicle_api_service.dart';
+import 'package:trill_covoit/features/vehicles/vehicle_provider.dart';
 
 void main() {
   runApp(const MainApp());
 }
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key, this.authProvider});
+class MainApp extends StatefulWidget {
+  const MainApp({
+    super.key,
+    this.authProvider,
+    this.apiClientBuilder,
+  });
 
   final AuthProvider? authProvider;
+  final ApiClient Function(TokenProvider tokenProvider)? apiClientBuilder;
+
+  @override
+  State<MainApp> createState() => _MainAppState();
+}
+
+class _MainAppState extends State<MainApp> {
+  http.Client? _ownedHttpClient;
+
+  @override
+  void dispose() {
+    _ownedHttpClient?.close();
+    super.dispose();
+  }
+
+  ApiClient _createApiClient(TokenProvider tokenProvider) {
+    if (widget.apiClientBuilder != null) {
+      return widget.apiClientBuilder!(tokenProvider);
+    }
+    _ownedHttpClient ??= http.Client();
+    return ApiClient(
+      client: _ownedHttpClient!,
+      baseUrl: ApiConstants.baseUrl,
+      tokenProvider: tokenProvider,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final app = MaterialApp(
-      title: 'TRILL Covoit’',
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
-      debugShowCheckedModeBanner: false,
-      home: Builder(
-        builder: (navigatorContext) => LandingScreen(
-          onStart: () => Navigator.of(navigatorContext).push(
-            MaterialPageRoute<void>(builder: (_) => const RegisterScreen()),
-          ),
-        ),
-      ),
-    );
+    final shell = _AppShell(apiClientBuilder: _createApiClient);
 
-    if (authProvider != null) {
+    if (widget.authProvider != null) {
       return ChangeNotifierProvider<AuthProvider>.value(
-        value: authProvider!,
-        child: app,
+        value: widget.authProvider!,
+        child: shell,
       );
     }
 
     return ChangeNotifierProvider<AuthProvider>(
       create: (_) => AuthProvider(
         apiService: AuthApiService(
-          apiClient: ApiClient(
-            client: http.Client(),
-            baseUrl: ApiConstants.baseUrl,
-          ),
+          apiClient: _createApiClient(() => null),
         ),
       ),
-      child: app,
+      child: shell,
+    );
+  }
+}
+
+class _AppShell extends StatefulWidget {
+  const _AppShell({required this.apiClientBuilder});
+
+  final ApiClient Function(TokenProvider tokenProvider) apiClientBuilder;
+
+  @override
+  State<_AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<_AppShell> {
+  GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  int? _lastUserId;
+
+  @override
+  Widget build(BuildContext context) {
+    final session = context.select<AuthProvider, AuthSession?>(
+      (auth) => auth.currentSession,
+    );
+
+    if (_lastUserId != session?.userId) {
+      _lastUserId = session?.userId;
+      // Repart sur une pile de navigation vierge à chaque changement de session.
+      _navigatorKey = GlobalKey<NavigatorState>();
+    }
+
+    return MaterialApp(
+      navigatorKey: _navigatorKey,
+      title: 'TRILL Covoit’',
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
+      debugShowCheckedModeBanner: false,
+      home: session != null
+          ? _AuthenticatedShell(
+              key: ValueKey(session.userId),
+              apiClientBuilder: widget.apiClientBuilder,
+            )
+          : Builder(
+              builder: (navigatorContext) => LandingScreen(
+                onStart: () => Navigator.of(navigatorContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const RegisterScreen(),
+                  ),
+                ),
+                onLogin: () => Navigator.of(navigatorContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const LoginScreen(),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+class _AuthenticatedShell extends StatefulWidget {
+  const _AuthenticatedShell({
+    super.key,
+    required this.apiClientBuilder,
+  });
+
+  final ApiClient Function(TokenProvider tokenProvider) apiClientBuilder;
+
+  @override
+  State<_AuthenticatedShell> createState() => _AuthenticatedShellState();
+}
+
+class _AuthenticatedShellState extends State<_AuthenticatedShell> {
+  late final ApiClient _apiClient;
+
+  @override
+  void initState() {
+    super.initState();
+    final auth = context.read<AuthProvider>();
+    _apiClient = widget.apiClientBuilder(() => auth.accessToken);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => UserProvider(
+            apiService: UserApiService(apiClient: _apiClient),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => VehicleProvider(
+            apiService: VehicleApiService(apiClient: _apiClient),
+          ),
+        ),
+      ],
+      child: UserProfileScreen(
+        onLogout: () => context.read<AuthProvider>().logout(),
+      ),
     );
   }
 }

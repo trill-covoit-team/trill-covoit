@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/theme/tokens.dart';
 import 'package:trill_covoit/core/widgets/app_error_banner.dart';
 import 'package:trill_covoit/features/auth/auth_provider.dart';
+import 'package:trill_covoit/features/auth/login_screen.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({
@@ -219,9 +220,16 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                   key: const ValueKey('verify-done-button'),
                   onPressed: () {
                     auth.clearMessages();
-                    Navigator.of(context).pop();
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute<void>(
+                        builder: (_) => LoginScreen(
+                          initialEmail: widget.email,
+                          initialMessage: 'Votre adresse email a été validée.',
+                        ),
+                      ),
+                    );
                   },
-                  child: const Text('Retour à l’accueil'),
+                  child: const Text('Se connecter'),
                 ),
               ] else ...[
                 if (errorMessage != null) ...[

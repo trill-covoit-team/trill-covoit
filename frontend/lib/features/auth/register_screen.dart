@@ -7,6 +7,7 @@ import 'package:trill_covoit/core/theme/tokens.dart';
 import 'package:trill_covoit/core/widgets/app_error_banner.dart';
 import 'package:trill_covoit/features/auth/auth_provider.dart';
 import 'package:trill_covoit/features/auth/legal_texts.dart';
+import 'package:trill_covoit/features/auth/login_screen.dart';
 import 'package:trill_covoit/features/auth/verify_email_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -313,6 +314,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         )
                       : const Text('Créer mon compte'),
+                ),
+                const SizedBox(height: AppSpace.s12),
+                TextButton(
+                  key: const ValueKey('register-to-login-button'),
+                  onPressed: auth.isLoading
+                      ? null
+                      : () {
+                          auth.clearMessages();
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const LoginScreen(),
+                            ),
+                          );
+                        },
+                  child: const Text('Déjà un compte ? Se connecter'),
                 ),
               ],
             ),
