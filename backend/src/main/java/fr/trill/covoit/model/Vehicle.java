@@ -26,8 +26,9 @@ public class Vehicle {
     @Column(name = "passenger_capacity", nullable = false)
     private Integer passengerCapacity;
 
-    @Column(name = "user_id", nullable = false)
-    private Long userId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private AppUser user;
 
     @Builder.Default
     @Column(name = "active", nullable = false)
