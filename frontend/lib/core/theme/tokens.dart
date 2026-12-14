@@ -51,7 +51,6 @@ class AppMotion {
   static const slow = Duration(milliseconds: 450);
   static const stagger = Duration(milliseconds: 60);
   static const curve = Curves.easeOutCubic;
-  static const emphasized = Curves.easeInOutCubicEmphasized;
 }
 
 const double kMinTouch = 48;

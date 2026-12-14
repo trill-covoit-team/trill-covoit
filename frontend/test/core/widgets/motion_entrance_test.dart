@@ -3,7 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:trill_covoit/core/theme/app_theme.dart';
-import 'package:trill_covoit/widgets/motion_entrance.dart';
+import 'package:trill_covoit/core/widgets/motion_entrance.dart';
 
 void main() {
   GoogleFonts.config.allowRuntimeFetching = false;

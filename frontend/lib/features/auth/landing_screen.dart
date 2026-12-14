@@ -1,13 +1,11 @@
 import 'dart:math' as math;
-import 'dart:ui' show Tangent;
+import 'dart:ui' show PathMetric, Tangent;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/theme/tokens.dart';
-import 'package:trill_covoit/providers/auth_provider.dart';
-import 'package:trill_covoit/widgets/motion_entrance.dart';
+import 'package:trill_covoit/core/widgets/motion_entrance.dart';
 
 class LandingScreen extends StatefulWidget {
   const LandingScreen({
@@ -26,6 +24,35 @@ class LandingScreen extends StatefulWidget {
 class _LandingScreenState extends State<LandingScreen> {
   final _entrance = EntranceTimeline();
 
+  RouteGeometry? _geometry;
+  Size? _lastVisualSize;
+  TextStyle? _lastLabelStyle;
+  TextScaler? _lastTextScaler;
+
+  @override
+  void dispose() {
+    _geometry?.dispose();
+    super.dispose();
+  }
+
+  RouteGeometry _resolveGeometry(
+    Size visualSize,
+    TextStyle labelStyle,
+    TextScaler textScaler,
+  ) {
+    if (_geometry == null ||
+        _lastVisualSize != visualSize ||
+        _lastLabelStyle != labelStyle ||
+        _lastTextScaler != textScaler) {
+      _geometry?.dispose();
+      _geometry = RouteGeometry(visualSize, labelStyle, textScaler);
+      _lastVisualSize = visualSize;
+      _lastLabelStyle = labelStyle;
+      _lastTextScaler = textScaler;
+    }
+    return _geometry!;
+  }
+
   Widget _enter(int index, Widget child) => MotionEntrance(
         timeline: _entrance,
         index: index,
@@ -33,23 +60,15 @@ class _LandingScreenState extends State<LandingScreen> {
         child: child,
       );
 
-  void _handleStart(BuildContext context) {
-    final auth = context.read<AuthProvider>();
-    auth.clearMessages();
-    auth.setPendingVerificationEmail(null);
-    widget.onStart?.call();
-  }
-
-  void _handleLogin(BuildContext context) {
-    final auth = context.read<AuthProvider>();
-    auth.clearMessages();
-    auth.setPendingVerificationEmail(null);
-    widget.onLogin?.call();
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final textScaler = MediaQuery.textScalerOf(context);
+    final labelStyle = theme.textTheme.labelSmall!.copyWith(
+      color: theme.colorScheme.onSurface,
+    );
+
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -64,12 +83,10 @@ class _LandingScreenState extends State<LandingScreen> {
                     constraints.maxWidth,
                     constraints.maxHeight * .5,
                   );
-                  final geometry = _RouteGeometry(
+                  final geometry = _resolveGeometry(
                     visualSize,
-                    theme.textTheme.labelSmall!.copyWith(
-                      color: theme.colorScheme.onSurface,
-                    ),
-                    MediaQuery.textScalerOf(context),
+                    labelStyle,
+                    textScaler,
                   );
                   return SingleChildScrollView(
                     child: Column(
@@ -84,28 +101,22 @@ class _LandingScreenState extends State<LandingScreen> {
                                 child: Animate(
                                   effects: [
                                     CustomEffect(
-                                      duration: MediaQuery.disableAnimationsOf(context)
+                                      duration: disableAnimations
                                           ? Duration.zero
                                           : AppMotion.slow,
                                       curve: AppMotion.curve,
                                       builder: (_, value, _) => CustomPaint(
-                                        painter: _RoutePainter(
+                                        painter: RoutePainter(
                                           primary: theme.colorScheme.primary,
                                           background: theme
                                               .colorScheme
                                               .surfaceContainerHighest,
-                                          foreground: theme.colorScheme.onPrimary,
-                                          labelStyle: theme.textTheme.labelSmall!
-                                              .copyWith(
-                                                color: theme.colorScheme.onSurface,
-                                              ),
-                                          textScaler: MediaQuery.textScalerOf(
-                                            context,
-                                          ),
+                                          foreground:
+                                              theme.colorScheme.onPrimary,
+                                          shadow: theme.colorScheme.shadow,
                                           geometry: geometry,
-                                          progress: MediaQuery.disableAnimationsOf(context)
-                                              ? 1
-                                              : value,
+                                          progress:
+                                              disableAnimations ? 1 : value,
                                         ),
                                       ),
                                     ),
@@ -152,7 +163,8 @@ class _LandingScreenState extends State<LandingScreen> {
                                 0,
                                 Text(
                                   'TRILL Covoit’',
-                                  style: theme.textTheme.headlineLarge?.copyWith(
+                                  style:
+                                      theme.textTheme.headlineLarge?.copyWith(
                                     fontWeight: FontWeight.bold,
                                     color: theme.colorScheme.primary,
                                   ),
@@ -162,7 +174,7 @@ class _LandingScreenState extends State<LandingScreen> {
                               _enter(
                                 1,
                                 Text(
-                                  'Le covoiturage universitaire simple, économique et sécurisé',
+                                  'Le covoiturage du quotidien, simple et économique',
                                   style: theme.textTheme.bodyLarge?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),
@@ -172,8 +184,9 @@ class _LandingScreenState extends State<LandingScreen> {
                               _enter(
                                 2,
                                 const _BenefitRow(
-                                  icon: Icons.school_outlined,
-                                  label: 'Réservé à la communauté étudiante et universitaire',
+                                  icon: Icons.commute_outlined,
+                                  label:
+                                      'Trajets domicile-travail, domicile-études ou occasionnels',
                                 ),
                               ),
                               const SizedBox(height: AppSpace.s12),
@@ -181,7 +194,8 @@ class _LandingScreenState extends State<LandingScreen> {
                                 3,
                                 const _BenefitRow(
                                   icon: Icons.euro_outlined,
-                                  label: 'Partage équitable des frais sans commission',
+                                  label:
+                                      'Partage transparent et équitable des frais',
                                 ),
                               ),
                               const SizedBox(height: AppSpace.s12),
@@ -189,7 +203,8 @@ class _LandingScreenState extends State<LandingScreen> {
                                 4,
                                 const _BenefitRow(
                                   icon: Icons.eco_outlined,
-                                  label: 'Réduisez votre empreinte carbone au quotidien',
+                                  label:
+                                      'Réduisez votre empreinte carbone à chaque trajet',
                                 ),
                               ),
                             ],
@@ -217,7 +232,7 @@ class _LandingScreenState extends State<LandingScreen> {
                       5,
                       FilledButton(
                         key: const ValueKey('landing-start-button'),
-                        onPressed: () => _handleStart(context),
+                        onPressed: () => widget.onStart?.call(),
                         child: const Text('Commencer'),
                       ),
                     ),
@@ -226,7 +241,7 @@ class _LandingScreenState extends State<LandingScreen> {
                       6,
                       OutlinedButton(
                         key: const ValueKey('landing-login-button'),
-                        onPressed: () => _handleLogin(context),
+                        onPressed: () => widget.onLogin?.call(),
                         child: const Text("J'ai déjà un compte"),
                       ),
                     ),
@@ -243,8 +258,9 @@ class _LandingScreenState extends State<LandingScreen> {
 
 const _carSize = Size(28, 50);
 
-class _RouteGeometry {
-  _RouteGeometry(Size size, TextStyle labelStyle, TextScaler scaler) {
+@visibleForTesting
+class RouteGeometry {
+  RouteGeometry(Size size, TextStyle labelStyle, TextScaler scaler) {
     final start = Offset(size.width * .15, size.height * .75);
     final control1 = Offset(size.width * .2, size.height * .15);
     final control2 = Offset(size.width * .8, size.height * .85);
@@ -261,17 +277,18 @@ class _RouteGeometry {
         end.dx,
         end.dy,
       );
+    routeMetric = route.computeMetrics().first;
 
     labels = [
-      _RouteLabel(
-        'IUT Rangueil',
+      RouteLabel(
+        'Domicile',
         size,
         labelStyle,
         scaler,
         start + const Offset(AppSpace.s12, -AppSpace.s32),
       ),
-      _RouteLabel(
-        'Campus Mirail',
+      RouteLabel(
+        'Travail / Campus',
         size,
         labelStyle,
         scaler,
@@ -291,9 +308,9 @@ class _RouteGeometry {
       for (final label in labels) label.bounds,
     ];
 
-    final metric = route.computeMetrics().first;
     for (final fraction in [.45, .50, .55, .40, .35]) {
-      final tangent = metric.getTangentForOffset(metric.length * fraction)!;
+      final tangent =
+          routeMetric.getTangentForOffset(routeMetric.length * fraction)!;
       marker = tangent;
       final angle = tangent.angle + math.pi / 2;
       final width =
@@ -312,13 +329,21 @@ class _RouteGeometry {
   }
 
   late final Path route;
+  late final PathMetric routeMetric;
   late final List<Offset> pins;
-  late final List<_RouteLabel> labels;
+  late final List<RouteLabel> labels;
   late Tangent marker;
+
+  void dispose() {
+    for (final label in labels) {
+      label.dispose();
+    }
+  }
 }
 
-class _RouteLabel {
-  _RouteLabel(
+@visibleForTesting
+class RouteLabel {
+  RouteLabel(
     String label,
     Size size,
     TextStyle style,
@@ -331,18 +356,24 @@ class _RouteLabel {
       textDirection: TextDirection.ltr,
       textScaler: scaler,
     )..layout(maxWidth: size.width * .4);
-    final maxLeft = math.max(AppSpace.s8, size.width - text.width - AppSpace.s8);
+    final maxLeft =
+        math.max(AppSpace.s8, size.width - text.width - AppSpace.s8);
     final left = (alignRight ? anchor.dx - text.width : anchor.dx).clamp(
       AppSpace.s8,
       maxLeft,
     );
-    origin = Offset(left, anchor.dy);
+    final maxTop =
+        math.max(AppSpace.s8, size.height - text.height - AppSpace.s8);
+    final top = anchor.dy.clamp(AppSpace.s8, maxTop);
+    origin = Offset(left, top);
     bounds = (origin & text.size).inflate(AppSpace.s4);
   }
 
   late final TextPainter text;
   late final Offset origin;
   late final Rect bounds;
+
+  void dispose() => text.dispose();
 }
 
 class _BenefitRow extends StatelessWidget {
@@ -370,13 +401,13 @@ class _BenefitRow extends StatelessWidget {
       );
 }
 
-class _RoutePainter extends CustomPainter {
-  const _RoutePainter({
+@visibleForTesting
+class RoutePainter extends CustomPainter {
+  const RoutePainter({
     required this.primary,
     required this.background,
     required this.foreground,
-    required this.labelStyle,
-    required this.textScaler,
+    required this.shadow,
     required this.geometry,
     this.progress = 1,
   });
@@ -384,9 +415,8 @@ class _RoutePainter extends CustomPainter {
   final Color primary;
   final Color background;
   final Color foreground;
-  final TextStyle labelStyle;
-  final TextScaler textScaler;
-  final _RouteGeometry geometry;
+  final Color shadow;
+  final RouteGeometry geometry;
   final double progress;
 
   @override
@@ -401,9 +431,11 @@ class _RoutePainter extends CustomPainter {
           colors: [background, primary],
         ).createShader(bounds),
     );
-    final metric = geometry.route.computeMetrics().first;
     canvas.drawPath(
-      metric.extractPath(0, metric.length * progress),
+      geometry.routeMetric.extractPath(
+        0,
+        geometry.routeMetric.length * progress,
+      ),
       Paint()
         ..color = foreground
         ..style = PaintingStyle.stroke
@@ -445,7 +477,7 @@ class _RoutePainter extends CustomPainter {
         height: AppSpace.s48,
       ),
       Paint()
-        ..color = AppColors.textPrimary.withAlpha(64)
+        ..color = shadow.withAlpha(64)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, AppSpace.s4),
     );
     canvas.restore();
@@ -462,12 +494,11 @@ class _RoutePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RoutePainter oldDelegate) =>
+  bool shouldRepaint(RoutePainter oldDelegate) =>
       primary != oldDelegate.primary ||
       progress != oldDelegate.progress ||
       background != oldDelegate.background ||
       foreground != oldDelegate.foreground ||
-      geometry != oldDelegate.geometry ||
-      labelStyle != oldDelegate.labelStyle ||
-      textScaler != oldDelegate.textScaler;
+      shadow != oldDelegate.shadow ||
+      geometry != oldDelegate.geometry;
 }
