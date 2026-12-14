@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:trill_covoit/exceptions/api_exception.dart';
-import 'package:trill_covoit/services/api_client.dart';
+import 'package:trill_covoit/core/network/api_exception.dart';
+import 'package:trill_covoit/core/network/api_client.dart';
 import 'package:trill_covoit/services/auth_api_service.dart';
 
 void main() {
