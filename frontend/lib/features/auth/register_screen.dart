@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/theme/tokens.dart';
 import 'package:trill_covoit/core/widgets/app_error_banner.dart';
+import 'package:trill_covoit/features/auth/auth_provider.dart';
 import 'package:trill_covoit/features/auth/legal_texts.dart';
 import 'package:trill_covoit/features/auth/verify_email_screen.dart';
-import 'package:trill_covoit/providers/auth_provider.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -53,10 +53,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   void _clearBackendErrorsIfNeeded() {
-    final auth = context.read<AuthProvider>();
-    if (auth.errorMessage != null || auth.fieldErrors != null) {
-      auth.clearMessages();
-    }
+    context.read<AuthProvider>().clearMessages();
   }
 
   String? _validateEmail(String? value) {

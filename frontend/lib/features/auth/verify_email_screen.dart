@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/theme/tokens.dart';
 import 'package:trill_covoit/core/widgets/app_error_banner.dart';
-import 'package:trill_covoit/providers/auth_provider.dart';
+import 'package:trill_covoit/features/auth/auth_provider.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({
@@ -61,9 +61,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     final auth = context.read<AuthProvider>();
     if (_verified || auth.isLoading) return;
 
-    if (auth.errorMessage != null || auth.fieldErrors != null) {
-      auth.clearMessages();
-    }
+    auth.clearMessages();
     setState(() {
       _localError = null;
       _showInitialMessage = false;

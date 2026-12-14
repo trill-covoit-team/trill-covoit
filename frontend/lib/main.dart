@@ -4,10 +4,10 @@ import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/constants/api_constants.dart';
 import 'package:trill_covoit/core/network/api_client.dart';
 import 'package:trill_covoit/core/theme/app_theme.dart';
+import 'package:trill_covoit/features/auth/auth_api_service.dart';
+import 'package:trill_covoit/features/auth/auth_provider.dart';
 import 'package:trill_covoit/features/auth/landing_screen.dart';
 import 'package:trill_covoit/features/auth/register_screen.dart';
-import 'package:trill_covoit/providers/auth_provider.dart';
-import 'package:trill_covoit/services/auth_api_service.dart';
 
 void main() {
   runApp(const MainApp());
