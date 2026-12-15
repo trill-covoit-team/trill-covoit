@@ -77,18 +77,10 @@ class _MainAppState extends State<MainApp> {
   }
 }
 
-class _AppShell extends StatefulWidget {
+class _AppShell extends StatelessWidget {
   const _AppShell({required this.apiClientBuilder});
 
   final ApiClient Function(TokenProvider tokenProvider) apiClientBuilder;
-
-  @override
-  State<_AppShell> createState() => _AppShellState();
-}
-
-class _AppShellState extends State<_AppShell> {
-  GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
-  int? _lastUserId;
 
   @override
   Widget build(BuildContext context) {
@@ -96,38 +88,35 @@ class _AppShellState extends State<_AppShell> {
       (auth) => auth.currentSession,
     );
 
-    if (_lastUserId != session?.userId) {
-      _lastUserId = session?.userId;
-      // Repart sur une pile de navigation vierge à chaque changement de session.
-      _navigatorKey = GlobalKey<NavigatorState>();
+    if (session != null) {
+      // MultiProvider est monté au-dessus de MaterialApp (et donc du Navigator)
+      // pour que les routes poussées (EditProfileScreen, VehiclesScreen...) y accèdent.
+      return _AuthenticatedShell(
+        key: ValueKey(session.userId),
+        apiClientBuilder: apiClientBuilder,
+      );
     }
 
     return MaterialApp(
-      navigatorKey: _navigatorKey,
       title: 'TRILL Covoit’',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
       debugShowCheckedModeBanner: false,
-      home: session != null
-          ? _AuthenticatedShell(
-              key: ValueKey(session.userId),
-              apiClientBuilder: widget.apiClientBuilder,
-            )
-          : Builder(
-              builder: (navigatorContext) => LandingScreen(
-                onStart: () => Navigator.of(navigatorContext).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const RegisterScreen(),
-                  ),
-                ),
-                onLogin: () => Navigator.of(navigatorContext).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const LoginScreen(),
-                  ),
-                ),
-              ),
+      home: Builder(
+        builder: (navigatorContext) => LandingScreen(
+          onStart: () => Navigator.of(navigatorContext).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const RegisterScreen(),
             ),
+          ),
+          onLogin: () => Navigator.of(navigatorContext).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const LoginScreen(),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -169,8 +158,15 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
           ),
         ),
       ],
-      child: UserProfileScreen(
-        onLogout: () => context.read<AuthProvider>().logout(),
+      child: MaterialApp(
+        title: 'TRILL Covoit’',
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeMode.system,
+        debugShowCheckedModeBanner: false,
+        home: UserProfileScreen(
+          onLogout: () => context.read<AuthProvider>().logout(),
+        ),
       ),
     );
   }
