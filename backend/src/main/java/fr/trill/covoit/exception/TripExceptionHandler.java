@@ -15,6 +15,12 @@ public class TripExceptionHandler {
                 .body(new ErrorResponse("TRIP_CAPACITY_EXCEEDED", ex.getMessage()));
     }
 
+    @ExceptionHandler(InvalidTripLocationsException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidTripLocations(InvalidTripLocationsException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse("VALIDATION_ERROR", ex.getMessage()));
+    }
+
     @ExceptionHandler(TripNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleTripNotFound(TripNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

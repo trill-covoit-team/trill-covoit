@@ -29,6 +29,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.stream.Stream;
@@ -71,6 +72,16 @@ class TripIntegrationTest {
                 Arguments.of("arrivalAddress", "\"   \"", "VALIDATION_ERROR"),
                 Arguments.of("departureAddress", oversizedAddress, "VALIDATION_ERROR"),
                 Arguments.of("arrivalAddress", oversizedAddress, "VALIDATION_ERROR"),
+                Arguments.of("departureLat", "null", "VALIDATION_ERROR"),
+                Arguments.of("departureLat", "-91.0", "VALIDATION_ERROR"),
+                Arguments.of("departureLat", "91.0", "VALIDATION_ERROR"),
+                Arguments.of("departureLng", "null", "VALIDATION_ERROR"),
+                Arguments.of("departureLng", "-181.0", "VALIDATION_ERROR"),
+                Arguments.of("departureLng", "181.0", "VALIDATION_ERROR"),
+                Arguments.of("arrivalLat", "null", "VALIDATION_ERROR"),
+                Arguments.of("arrivalLat", "95.0", "VALIDATION_ERROR"),
+                Arguments.of("arrivalLng", "null", "VALIDATION_ERROR"),
+                Arguments.of("arrivalLng", "185.0", "VALIDATION_ERROR"),
                 Arguments.of("offeredSeats", "null", "VALIDATION_ERROR"),
                 Arguments.of("offeredSeats", "0", "VALIDATION_ERROR"),
                 Arguments.of("departureDatetime", "null", "VALIDATION_ERROR"),
@@ -109,9 +120,19 @@ class TripIntegrationTest {
         var result = sendRequest(driver, request)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.tripId").isNumber())
-                .andExpect(jsonPath("$.departureAddress").value("Toulouse"))
-                .andExpect(jsonPath("$.arrivalAddress").value("Albi"))
+                .andExpect(jsonPath("$.departureAddress").value("Place de la Mairie, 31170 Tournefeuille"))
+                .andExpect(jsonPath("$.departureLat").value(43.5832))
+                .andExpect(jsonPath("$.departureLng").value(1.3457))
+                .andExpect(jsonPath("$.arrivalAddress").value("133B Avenue de Rangueil, 31400 Toulouse"))
+                .andExpect(jsonPath("$.arrivalLat").value(43.5702))
+                .andExpect(jsonPath("$.arrivalLng").value(1.4650))
                 .andExpect(jsonPath("$.offeredSeats").value(offeredSeats))
+                .andExpect(jsonPath("$.availableSeats").value(offeredSeats))
+                .andExpect(jsonPath("$.distanceKm").isNumber())
+                .andExpect(jsonPath("$.durationMinutes").isNumber())
+                .andExpect(jsonPath("$.estimatedTotalCost").isNumber())
+                .andExpect(jsonPath("$.pricePerSeat").isNumber())
+                .andExpect(jsonPath("$.pricingRule").isNotEmpty())
                 .andExpect(jsonPath("$.status").value("PUBLISHED"))
                 .andReturn();
 
@@ -127,7 +148,8 @@ class TripIntegrationTest {
         assertThat(responseVehicle.get("passengerCapacity").asInt()).isEqualTo(4);
 
         assertThat(tripRepository.count()).isEqualTo(1);
-        assertPersistedTrip(tripId, driver, vehicle, departure, offeredSeats, "Toulouse", "Albi");
+        assertPersistedTrip(tripId, driver, vehicle, departure, offeredSeats,
+                "Place de la Mairie, 31170 Tournefeuille", "133B Avenue de Rangueil, 31400 Toulouse");
     }
 
     @Test
@@ -207,6 +229,22 @@ class TripIntegrationTest {
     }
 
     @Test
+    @DisplayName("Un départ et une arrivée identiques ou trop proches sont refusés sans créer de trajet")
+    void createTrip_WithSameLocations_Returns400WithoutSaving() throws Exception {
+        AppUser driver = createVerifiedUser("conducteur@univ-tlse3.fr");
+        Vehicle vehicle = createVehicle(driver, true);
+        ObjectNode request = validRequest(vehicle.getVehicleId(), futureDeparture());
+        request.put("arrivalLat", 43.5832);
+        request.put("arrivalLng", 1.3457);
+
+        sendRequest(driver, request)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        assertThat(tripRepository.count()).isZero();
+    }
+
+    @Test
     @DisplayName("Un départ passé est refusé avec une erreur sur la date")
     void createTrip_WithPastDeparture_Returns400WithoutSaving() throws Exception {
         AppUser driver = createVerifiedUser("conducteur@univ-tlse3.fr");
@@ -248,9 +286,19 @@ class TripIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tripId").value(trip.getTripId()))
-                .andExpect(jsonPath("$.departureAddress").value("Toulouse"))
-                .andExpect(jsonPath("$.arrivalAddress").value("Albi"))
+                .andExpect(jsonPath("$.departureAddress").value("Place de la Mairie, 31170 Tournefeuille"))
+                .andExpect(jsonPath("$.departureLat").value(43.5832))
+                .andExpect(jsonPath("$.departureLng").value(1.3457))
+                .andExpect(jsonPath("$.arrivalAddress").value("133B Avenue de Rangueil, 31400 Toulouse"))
+                .andExpect(jsonPath("$.arrivalLat").value(43.5702))
+                .andExpect(jsonPath("$.arrivalLng").value(1.4650))
                 .andExpect(jsonPath("$.offeredSeats").value(3))
+                .andExpect(jsonPath("$.availableSeats").value(3))
+                .andExpect(jsonPath("$.distanceKm").value(12.15))
+                .andExpect(jsonPath("$.durationMinutes").value(16))
+                .andExpect(jsonPath("$.estimatedTotalCost").value(2.43))
+                .andExpect(jsonPath("$.pricePerSeat").value(0.61))
+                .andExpect(jsonPath("$.pricingRule").isNotEmpty())
                 .andExpect(jsonPath("$.status").value(tripStatus.name()))
                 .andExpect(jsonPath("$.driver.userId").value(driver.getUserId()))
                 .andExpect(jsonPath("$.driver.firstName").value(driver.getFirstName()))
@@ -304,10 +352,19 @@ class TripIntegrationTest {
 
     private Trip createTrip(AppUser driver, Vehicle vehicle, TripStatus status) {
         return tripRepository.saveAndFlush(Trip.builder()
-                .departureAddress("Toulouse")
-                .arrivalAddress("Albi")
+                .departureAddress("Place de la Mairie, 31170 Tournefeuille")
+                .departureLat(43.5832)
+                .departureLng(1.3457)
+                .arrivalAddress("133B Avenue de Rangueil, 31400 Toulouse")
+                .arrivalLat(43.5702)
+                .arrivalLng(1.4650)
                 .departureDatetime(futureDeparture())
                 .offeredSeats(3)
+                .availableSeats(3)
+                .distanceKm(new BigDecimal("12.15"))
+                .durationMinutes(16)
+                .estimatedTotalCost(new BigDecimal("2.43"))
+                .pricePerSeat(new BigDecimal("0.61"))
                 .status(status)
                 .driver(driver)
                 .vehicle(vehicle)
@@ -337,9 +394,19 @@ class TripIntegrationTest {
         readTransaction.executeWithoutResult(transaction -> {
             Trip saved = tripRepository.findById(tripId).orElseThrow();
             assertThat(saved.getDepartureAddress()).isEqualTo(departureAddress);
+            assertThat(saved.getDepartureLat()).isEqualTo(43.5832);
+            assertThat(saved.getDepartureLng()).isEqualTo(1.3457);
             assertThat(saved.getArrivalAddress()).isEqualTo(arrivalAddress);
+            assertThat(saved.getArrivalLat()).isEqualTo(43.5702);
+            assertThat(saved.getArrivalLng()).isEqualTo(1.4650);
             assertThat(saved.getDepartureDatetime()).isEqualTo(departure);
             assertThat(saved.getOfferedSeats()).isEqualTo(offeredSeats);
+            assertThat(saved.getAvailableSeats()).isEqualTo(offeredSeats);
+            assertThat(saved.getDistanceKm()).isPositive();
+            assertThat(saved.getDurationMinutes()).isPositive();
+            assertThat(saved.getEstimatedTotalCost()).isPositive();
+            assertThat(saved.getPricePerSeat()).isGreaterThanOrEqualTo(new BigDecimal("0.50"));
+            assertThat(saved.getVersion()).isEqualTo(0L);
             assertThat(saved.getStatus()).isEqualTo(TripStatus.PUBLISHED);
             assertThat(saved.getDriver().getUserId()).isEqualTo(driver.getUserId());
             assertThat(saved.getDriver().getEmail()).isEqualTo(driver.getEmail());
@@ -358,8 +425,12 @@ class TripIntegrationTest {
     private ObjectNode validRequest(long vehicleId, Instant departure) {
         return objectMapper.createObjectNode()
                 .put("vehicleId", vehicleId)
-                .put("departureAddress", "  Toulouse  ")
-                .put("arrivalAddress", "  Albi  ")
+                .put("departureAddress", "  Place de la Mairie, 31170 Tournefeuille  ")
+                .put("departureLat", 43.5832)
+                .put("departureLng", 1.3457)
+                .put("arrivalAddress", "  133B Avenue de Rangueil, 31400 Toulouse  ")
+                .put("arrivalLat", 43.5702)
+                .put("arrivalLng", 1.4650)
                 .put("departureDatetime", departure.toString())
                 .put("offeredSeats", 3);
     }
@@ -389,7 +460,7 @@ class TripIntegrationTest {
                 .firstName("Camille")
                 .lastName("Martin")
                 .photoFileName("profil.jpg")
-                .bio("Conducteur entre Toulouse et Albi")
+                .bio("Conducteur entre Tournefeuille et l'IUT Rangueil")
                 .verificationCode("123456")
                 .verificationCodeExpiresAt(futureDeparture())
                 .build());
