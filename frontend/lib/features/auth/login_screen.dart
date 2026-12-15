@@ -164,52 +164,58 @@ class _LoginScreenState extends State<LoginScreen> {
                   AppErrorBanner(message: auth.errorMessage!),
                   const SizedBox(height: AppSpace.s16),
                 ],
-                TextFormField(
-                  key: const ValueKey('login-email-field'),
-                  controller: _emailController,
-                  enabled: !auth.isLoading,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.email],
-                  onChanged: (_) => _onFieldChanged(),
-                  decoration: InputDecoration(
-                    labelText: 'Adresse email',
-                    hintText: 'etudiant@univ-tlse3.fr',
-                    errorText: fieldErrors?['email'] as String?,
-                  ),
-                  validator: _validateEmail,
-                ),
-                const SizedBox(height: AppSpace.s16),
-                TextFormField(
-                  key: const ValueKey('login-password-field'),
-                  controller: _passwordController,
-                  enabled: !auth.isLoading,
-                  obscureText: _obscurePassword,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.password],
-                  onChanged: (_) => _onFieldChanged(),
-                  onFieldSubmitted: (_) => _submit(),
-                  decoration: InputDecoration(
-                    labelText: 'Mot de passe',
-                    errorText: fieldErrors?['password'] as String?,
-                    suffixIcon: IconButton(
-                      key: const ValueKey('login-password-visibility'),
-                      tooltip: _obscurePassword
-                          ? 'Afficher le mot de passe'
-                          : 'Masquer le mot de passe',
-                      onPressed: auth.isLoading
-                          ? null
-                          : () => setState(
-                              () => _obscurePassword = !_obscurePassword,
-                            ),
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+                AutofillGroup(
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        key: const ValueKey('login-email-field'),
+                        controller: _emailController,
+                        enabled: !auth.isLoading,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.email],
+                        onChanged: (_) => _onFieldChanged(),
+                        decoration: InputDecoration(
+                          labelText: 'Adresse email',
+                          hintText: 'etudiant@univ-tlse3.fr',
+                          errorText: fieldErrors?['email'] as String?,
+                        ),
+                        validator: _validateEmail,
                       ),
-                    ),
+                      const SizedBox(height: AppSpace.s16),
+                      TextFormField(
+                        key: const ValueKey('login-password-field'),
+                        controller: _passwordController,
+                        enabled: !auth.isLoading,
+                        obscureText: _obscurePassword,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.password],
+                        onChanged: (_) => _onFieldChanged(),
+                        onFieldSubmitted: (_) => _submit(),
+                        decoration: InputDecoration(
+                          labelText: 'Mot de passe',
+                          errorText: fieldErrors?['password'] as String?,
+                          suffixIcon: IconButton(
+                            key: const ValueKey('login-password-visibility'),
+                            tooltip: _obscurePassword
+                                ? 'Afficher le mot de passe'
+                                : 'Masquer le mot de passe',
+                            onPressed: auth.isLoading
+                                ? null
+                                : () => setState(
+                                    () => _obscurePassword = !_obscurePassword,
+                                  ),
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                          ),
+                        ),
+                        validator: _validatePassword,
+                      ),
+                    ],
                   ),
-                  validator: _validatePassword,
                 ),
                 const SizedBox(height: AppSpace.s24),
                 FilledButton(
