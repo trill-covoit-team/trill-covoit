@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/theme/tokens.dart';
 import 'package:trill_covoit/core/widgets/app_error_banner.dart';
+import 'package:trill_covoit/core/widgets/app_info_banner.dart';
 import 'package:trill_covoit/features/auth/auth_provider.dart';
 import 'package:trill_covoit/features/auth/register_screen.dart';
 import 'package:trill_covoit/features/auth/verify_email_screen.dart';
@@ -156,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: AppSpace.s24),
                 if (_infoMessage != null) ...[
-                  _InfoBanner(message: _infoMessage!),
+                  AppInfoBanner(message: _infoMessage!),
                   const SizedBox(height: AppSpace.s16),
                 ],
                 if (auth.errorMessage != null) ...[
@@ -244,34 +245,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _InfoBanner extends StatelessWidget {
-  const _InfoBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.s12),
-      decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.primary.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.check_circle_outline, color: colors.primary, size: 20),
-          const SizedBox(width: AppSpace.s8),
-          Expanded(
-            child: Text(message, style: Theme.of(context).textTheme.bodyMedium),
-          ),
-        ],
       ),
     );
   }
