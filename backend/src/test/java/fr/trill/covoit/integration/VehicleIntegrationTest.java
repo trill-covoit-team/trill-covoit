@@ -28,6 +28,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.stream.Stream;
 
@@ -470,10 +471,19 @@ class VehicleIntegrationTest {
 
     private Trip createTrip(AppUser driver, Vehicle vehicle, TripStatus status) {
         return tripRepository.saveAndFlush(Trip.builder()
-                .departureAddress("Toulouse")
-                .arrivalAddress("Albi")
+                .departureAddress("Place de la Mairie, 31170 Tournefeuille")
+                .departureLat(43.5832)
+                .departureLng(1.3457)
+                .arrivalAddress("133B Avenue de Rangueil, 31400 Toulouse")
+                .arrivalLat(43.5702)
+                .arrivalLng(1.4650)
                 .departureDatetime(Instant.now().plusSeconds(86400))
                 .offeredSeats(3)
+                .availableSeats(3)
+                .distanceKm(new BigDecimal("12.15"))
+                .durationMinutes(16)
+                .estimatedTotalCost(new BigDecimal("2.43"))
+                .pricePerSeat(new BigDecimal("0.61"))
                 .status(status)
                 .vehicle(vehicle)
                 .driver(driver)

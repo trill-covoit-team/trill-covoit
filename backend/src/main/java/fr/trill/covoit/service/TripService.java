@@ -2,6 +2,7 @@ package fr.trill.covoit.service;
 
 import fr.trill.covoit.dto.CreateTripRequest;
 import fr.trill.covoit.dto.TripResponse;
+import fr.trill.covoit.exception.InvalidTripLocationsException;
 import fr.trill.covoit.exception.TripCapacityExceededException;
 import fr.trill.covoit.exception.TripNotFoundException;
 import fr.trill.covoit.exception.VehicleNotFoundException;
@@ -20,18 +21,32 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class TripService {
 
+    private static final double MIN_STRAIGHT_LINE_DISTANCE_KM = 0.1;
+
     private final AppUserRepository appUserRepository;
     private final VehicleRepository vehicleRepository;
     private final TripRepository tripRepository;
     private final AppUserService appUserService;
+    private final RoutingService routingService;
+    private final TripPricingService tripPricingService;
 
     private TripResponse toResponse(Trip trip) {
         return TripResponse.builder()
                 .tripId(trip.getTripId())
                 .departureAddress(trip.getDepartureAddress())
+                .departureLat(trip.getDepartureLat())
+                .departureLng(trip.getDepartureLng())
                 .arrivalAddress(trip.getArrivalAddress())
+                .arrivalLat(trip.getArrivalLat())
+                .arrivalLng(trip.getArrivalLng())
                 .departureDatetime(trip.getDepartureDatetime())
                 .offeredSeats(trip.getOfferedSeats())
+                .availableSeats(trip.getAvailableSeats())
+                .distanceKm(trip.getDistanceKm())
+                .durationMinutes(trip.getDurationMinutes())
+                .estimatedTotalCost(trip.getEstimatedTotalCost())
+                .pricePerSeat(trip.getPricePerSeat())
+                .pricingRule(TripPricingService.PRICING_RULE)
                 .status(trip.getStatus())
                 .driver(appUserService.toPublicResponse(trip.getDriver()))
                 .vehicle(VehicleService.toResponse(trip.getVehicle()))
@@ -40,6 +55,13 @@ public class TripService {
 
     @Transactional
     public TripResponse createTrip(Long userId, CreateTripRequest request) {
+        double straightLineKm = HaversineRoutingService.haversineKm(
+                request.getDepartureLat(), request.getDepartureLng(),
+                request.getArrivalLat(), request.getArrivalLng());
+        if (straightLineKm < MIN_STRAIGHT_LINE_DISTANCE_KM) {
+            throw new InvalidTripLocationsException();
+        }
+
         Long vehicleId = request.getVehicleId();
 
         Vehicle vehicle = vehicleRepository.findActiveByVehicleIdAndUserId(vehicleId, userId)
@@ -52,11 +74,26 @@ public class TripService {
         AppUser driver = appUserRepository.findById(userId)
                 .orElseThrow(() -> new IllegalStateException("Utilisateur introuvable pour le véhicule " + vehicleId));
 
+        RouteCalculation route = routingService.calculateRoute(
+                request.getDepartureLat(), request.getDepartureLng(),
+                request.getArrivalLat(), request.getArrivalLng());
+        TripPricingEstimate pricing = tripPricingService.estimate(route.distanceKm(), request.getOfferedSeats());
+
         Trip trip = Trip.builder()
                 .departureAddress(request.getDepartureAddress())
+                .departureLat(request.getDepartureLat())
+                .departureLng(request.getDepartureLng())
                 .arrivalAddress(request.getArrivalAddress())
+                .arrivalLat(request.getArrivalLat())
+                .arrivalLng(request.getArrivalLng())
                 .departureDatetime(request.getDepartureDatetime())
                 .offeredSeats(request.getOfferedSeats())
+                .availableSeats(request.getOfferedSeats())
+                .distanceKm(route.distanceKm())
+                .durationMinutes(route.durationMinutes())
+                .routeGeometry(route.routeGeometry())
+                .estimatedTotalCost(pricing.estimatedTotalCost())
+                .pricePerSeat(pricing.pricePerSeat())
                 .status(TripStatus.PUBLISHED)
                 .vehicle(vehicle)
                 .driver(driver)
