@@ -14,7 +14,9 @@ import 'package:trill_covoit/features/auth/landing_screen.dart';
 import 'package:trill_covoit/features/auth/login_screen.dart';
 import 'package:trill_covoit/features/auth/register_screen.dart';
 import 'package:trill_covoit/features/auth/verify_email_screen.dart';
+import 'package:trill_covoit/features/user/edit_profile_screen.dart';
 import 'package:trill_covoit/features/user/user_profile_screen.dart';
+import 'package:trill_covoit/features/vehicles/vehicles_screen.dart';
 import 'package:trill_covoit/main.dart';
 
 void main() {
@@ -107,7 +109,7 @@ void main() {
     expect(find.byType(RegisterScreen), findsOneWidget);
   });
 
-  testWidgets('Affiche les erreurs 401 et fieldErrors en cas d’échec de connexion', (
+  testWidgets('Affiche les erreurs 401 en cas d’échec de connexion', (
     tester,
   ) async {
     String? capturedPassword;
@@ -186,9 +188,10 @@ void main() {
   );
 
   testWidgets(
-    'Parcours complet : accueil -> connexion -> profil authentifié (Bearer) -> déconnexion',
+    'Parcours complet : accueil -> connexion -> profil authentifié (Bearer) -> routes poussées -> déconnexion',
     (tester) async {
       String? profileAuthHeader;
+      String? vehiclesAuthHeader;
       Map<String, dynamic>? loginBody;
 
       final mockClient = MockClient((request) async {
@@ -221,6 +224,23 @@ void main() {
               'bio': 'Covoitureuse quotidienne',
               'createdAt': '2026-10-12T09:00:00Z',
             }),
+            200,
+            headers: jsonHeaders,
+          );
+        }
+
+        if (request.url.path == '/users/me/vehicles' &&
+            request.method == 'GET') {
+          vehiclesAuthHeader = request.headers['Authorization'];
+          return http.Response(
+            jsonEncode([
+              {
+                'vehicleId': 1,
+                'brand': 'Peugeot',
+                'model': '208',
+                'passengerCapacity': 3,
+              },
+            ]),
             200,
             headers: jsonHeaders,
           );
@@ -279,6 +299,21 @@ void main() {
       expect(find.byType(UserProfileScreen), findsOneWidget);
       expect(profileAuthHeader, 'Bearer jwt-access-token');
       expect(find.text('Camille Martin'), findsOneWidget);
+
+      // 3b. Les routes poussées (EditProfileScreen et VehiclesScreen) ont accès aux providers
+      await tester.tap(find.byTooltip('Modifier le profil'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EditProfileScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Mes véhicules'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VehiclesScreen), findsOneWidget);
+      expect(vehiclesAuthHeader, 'Bearer jwt-access-token');
+      expect(find.text('Peugeot 208'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
       // 4. Déconnexion -> retour propre sur LandingScreen
       await tester.tap(find.byKey(const ValueKey('profile-logout-button')));
