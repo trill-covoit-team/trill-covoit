@@ -43,7 +43,17 @@ public class GlobalExceptionHandler {
         List<FieldError> errors = ex.getBindingResult().getFieldErrors();
         Map<String, String> fieldErrors = new HashMap<>();
 
-        // On conserve d'abord les erreurs des informations obligatoires.
+        // Les erreurs de conversion (ex. query param mal formé) priment sur les contraintes @NotNull.
+        for (FieldError error : errors) {
+            if (error.isBindingFailure()) {
+                fieldErrors.putIfAbsent(
+                        error.getField(),
+                        "Format ou valeur invalide pour ce champ."
+                );
+            }
+        }
+
+        // On conserve ensuite les erreurs des informations obligatoires.
         for (FieldError error : errors) {
             String code = error.getCode();
 
