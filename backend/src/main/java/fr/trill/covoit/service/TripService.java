@@ -17,6 +17,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class TripService {
@@ -114,5 +116,14 @@ public class TripService {
         }
 
         return toResponse(trip);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TripResponse> getMyTrips(Long userId) {
+        List<Trip> trips = tripRepository.findByDriver_UserIdOrderByDepartureDatetimeDesc(userId);
+
+        return trips.stream()
+                .map(this::toResponse)
+                .toList();
     }
 }

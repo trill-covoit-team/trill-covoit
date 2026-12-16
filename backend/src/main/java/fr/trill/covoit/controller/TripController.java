@@ -15,10 +15,10 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Objects;
 
 @RestController
-@RequestMapping("/trips")
 @RequiredArgsConstructor
 @Tag(name = "Trajets")
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME)
@@ -27,7 +27,7 @@ public class TripController {
     private final TripService tripService;
 
     @Operation(summary = "Publier un trajet")
-    @PostMapping
+    @PostMapping("/trips")
     public ResponseEntity<TripResponse> createTrip(@AuthenticationPrincipal Jwt jwt,
                                                    @Valid @RequestBody CreateTripRequest request) {
         Long userId = Long.valueOf(Objects.requireNonNull(jwt.getSubject()));
@@ -36,10 +36,18 @@ public class TripController {
     }
 
     @Operation(summary = "Consulter un trajet")
-    @GetMapping("/{tripId}")
+    @GetMapping("/trips/{tripId}")
     public ResponseEntity<TripResponse> getTrip(@AuthenticationPrincipal Jwt jwt, @PathVariable Long tripId) {
         Long userId = Long.valueOf(Objects.requireNonNull(jwt.getSubject()));
         TripResponse response = tripService.getTrip(userId, tripId);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Lister mes trajets")
+    @GetMapping("/users/me/trips")
+    public ResponseEntity<List<TripResponse>> getMyTrips(@AuthenticationPrincipal Jwt jwt) {
+        Long userId = Long.valueOf(Objects.requireNonNull(jwt.getSubject()));
+        List<TripResponse> response = tripService.getMyTrips(userId);
         return ResponseEntity.ok(response);
     }
 }
