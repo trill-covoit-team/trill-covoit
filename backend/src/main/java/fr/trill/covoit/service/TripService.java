@@ -2,6 +2,7 @@ package fr.trill.covoit.service;
 
 import fr.trill.covoit.dto.CreateTripRequest;
 import fr.trill.covoit.dto.TripResponse;
+import fr.trill.covoit.dto.UpdateTripRequest;
 import fr.trill.covoit.exception.*;
 import fr.trill.covoit.model.AppUser;
 import fr.trill.covoit.model.Trip;
@@ -10,6 +11,7 @@ import fr.trill.covoit.model.enums.TripStatus;
 import fr.trill.covoit.repository.AppUserRepository;
 import fr.trill.covoit.repository.TripRepository;
 import fr.trill.covoit.repository.VehicleRepository;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -114,9 +116,12 @@ public class TripService {
     }
 
     @Transactional
-    public TripResponse updateTrip(Long userId, Long tripId) {
+    public TripResponse updateTrip(Long userId, Long tripId, @Valid UpdateTripRequest request) {
         Trip trip = tripRepository.findById(tripId).orElseThrow(TripNotFoundException::new);
 
+        if (request.isEmpty()) {
+            throw new EmptyUpdateException();
+        }
         if (!userId.equals(trip.getDriver().getUserId())) {
             throw new NotDriverTripException();
         }

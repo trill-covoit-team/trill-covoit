@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.Nulls;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.util.StringUtils;
 
 import java.time.Instant;
 
@@ -47,4 +48,16 @@ public class UpdateTripRequest {
     @Schema(example = "5")
     @JsonSetter(nulls = Nulls.FAIL)
     Integer offeredSeats;
+
+    public boolean isEmpty() {
+        return this.vehicleId == null &&
+                !StringUtils.hasText(this.departureAddress) &&
+                this.departureLat == null &&
+                this.departureLng == null &&
+                !StringUtils.hasText(this.arrivalAddress) &&
+                this.arrivalLat == null &&
+                this.arrivalLng == null &&
+                this.departureDatetime == null &&
+                this.offeredSeats == null;
+    }
 }

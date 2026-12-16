@@ -48,7 +48,7 @@ public class TripController {
     @PatchMapping("/trips/{tripId}")
     public ResponseEntity<TripResponse> updateTrip(@AuthenticationPrincipal Jwt jwt, @PathVariable Long tripId, @Valid @RequestBody UpdateTripRequest request) {
         Long userId = Long.valueOf(Objects.requireNonNull(jwt.getSubject()));
-        TripResponse response = tripService.updateTrip(userId, tripId);
+        TripResponse response = tripService.updateTrip(userId, tripId, request);
         return ResponseEntity.ok(response);
     }
 }
