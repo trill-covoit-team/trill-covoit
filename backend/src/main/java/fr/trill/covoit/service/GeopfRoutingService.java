@@ -24,8 +24,6 @@ import java.util.Locale;
 @ConditionalOnProperty(name = "app.routing.geopf.enabled", havingValue = "true", matchIfMissing = true)
 public class GeopfRoutingService implements RoutingService {
 
-    public static final String ROUTING_SOURCE = "GEOPF_OSRM";
-
     private final HaversineRoutingService fallback;
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
@@ -127,7 +125,7 @@ public class GeopfRoutingService implements RoutingService {
         int durationMinutes = Math.max(1, (int) Math.round(rawDurationMinutes));
         String routeGeometry = objectMapper.writeValueAsString(points);
 
-        return new RouteCalculation(distanceKm, durationMinutes, routeGeometry, ROUTING_SOURCE);
+        return new RouteCalculation(distanceKm, durationMinutes, routeGeometry);
     }
 
     private record RoutePoint(double lat, double lng) {

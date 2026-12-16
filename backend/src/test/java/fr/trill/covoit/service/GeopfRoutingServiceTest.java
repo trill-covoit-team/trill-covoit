@@ -107,7 +107,6 @@ class GeopfRoutingServiceTest {
         mockServer.verify();
         assertThat(route.distanceKm()).isEqualByComparingTo("15.89");
         assertThat(route.durationMinutes()).isEqualTo(28);
-        assertThat(route.routingSource()).isEqualTo(GeopfRoutingService.ROUTING_SOURCE);
 
         JsonNode points = objectMapper.readTree(route.routeGeometry());
         assertThat(points.isArray()).isTrue();
@@ -143,7 +142,7 @@ class GeopfRoutingServiceTest {
         mockServer.verify();
         assertThat(route.distanceKm()).isEqualByComparingTo("0.10");
         assertThat(route.durationMinutes()).isEqualTo(1);
-        assertThat(route.routingSource()).isEqualTo(GeopfRoutingService.ROUTING_SOURCE);
+        assertThat(route.routeGeometry()).isNotBlank();
     }
 
     @ParameterizedTest(name = "HTTP {0}")

@@ -18,7 +18,6 @@ class HaversineRoutingServiceTest {
         assertThat(route.distanceKm().doubleValue()).isBetween(10.0, 15.0);
         assertThat(route.durationMinutes()).isPositive();
         assertThat(route.routeGeometry()).isNull();
-        assertThat(route.routingSource()).isEqualTo(HaversineRoutingService.ROUTING_SOURCE);
     }
 
     @Test
