@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
+import 'package:trill_covoit/core/navigation/main_shell.dart';
 import 'package:trill_covoit/core/network/api_client.dart';
 import 'package:trill_covoit/core/theme/app_theme.dart';
 import 'package:trill_covoit/features/auth/auth_api_service.dart';
@@ -295,7 +296,18 @@ void main() {
       });
       expect(authProvider.isAuthenticated, isTrue);
 
-      // 3. Espace authentifié (profil chargé avec Bearer JWT)
+      // 3. Espace authentifié : arrivée sur MainShell puis bascule sur Profil
+      expect(find.byType(MainShell), findsOneWidget);
+      expect(profileAuthHeader, isNull);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Profil'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
       expect(find.byType(UserProfileScreen), findsOneWidget);
       expect(profileAuthHeader, 'Bearer jwt-access-token');
       expect(find.text('Camille Martin'), findsOneWidget);
