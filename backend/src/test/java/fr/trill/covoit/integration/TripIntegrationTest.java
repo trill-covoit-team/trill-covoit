@@ -47,6 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TripIntegrationTest {
 
     private static final String TRIPS_ENDPOINT = "/trips";
+    private static final String MY_TRIPS_ENDPOINT = "/users/me/trips";
 
     @Autowired
     private MockMvc mockMvc;
@@ -350,7 +351,75 @@ class TripIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    @DisplayName("La liste des trajets du conducteur inclut tous ses statuts, exclut les autres conducteurs et trie par date décroissante")
+    void getMyTrips_WithMixedTrips_ReturnsOnlyCurrentDriverTripsSortedByDepartureDesc() throws Exception {
+        AppUser otherDriver = createVerifiedUser("autre@univ-tlse3.fr");
+        Vehicle otherVehicle = createVehicle(otherDriver, true);
+        AppUser driver = createVerifiedUser("conducteur@univ-tlse3.fr");
+        Vehicle vehicle = createVehicle(driver, true);
+
+        Instant oldestDeparture = Instant.now().minus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
+        Instant middleDeparture = futureDeparture();
+        Instant latestDeparture = futureDeparture().plus(3, ChronoUnit.DAYS);
+
+        Trip middleTrip = createTrip(driver, vehicle, TripStatus.CANCELLED, middleDeparture);
+        createTrip(otherDriver, otherVehicle, TripStatus.PUBLISHED, latestDeparture.plus(1, ChronoUnit.DAYS));
+        Trip latestTrip = createTrip(driver, vehicle, TripStatus.PUBLISHED, latestDeparture);
+        Trip oldestTrip = createTrip(driver, vehicle, TripStatus.COMPLETED, oldestDeparture);
+
+        String accessToken = accessTokenService.createAccessToken(driver.getUserId());
+
+        var result = mockMvc.perform(get(MY_TRIPS_ENDPOINT)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].tripId").value(latestTrip.getTripId()))
+                .andExpect(jsonPath("$[0].status").value("PUBLISHED"))
+                .andExpect(jsonPath("$[0].vehicle.vehicleId").value(vehicle.getVehicleId()))
+                .andExpect(jsonPath("$[1].tripId").value(middleTrip.getTripId()))
+                .andExpect(jsonPath("$[1].status").value("CANCELLED"))
+                .andExpect(jsonPath("$[2].tripId").value(oldestTrip.getTripId()))
+                .andExpect(jsonPath("$[2].status").value("COMPLETED"))
+                .andReturn();
+
+        JsonNode response = objectMapper.readTree(result.getResponse().getContentAsString());
+        assertThat(Instant.parse(response.get(0).get("departureDatetime").asString())).isEqualTo(latestDeparture);
+        assertThat(Instant.parse(response.get(1).get("departureDatetime").asString())).isEqualTo(middleDeparture);
+        assertThat(Instant.parse(response.get(2).get("departureDatetime").asString())).isEqualTo(oldestDeparture);
+        assertPublicDriver(response.get(0).get("driver"), driver);
+    }
+
+    @Test
+    @DisplayName("Un conducteur sans trajet reçoit une liste vide")
+    void getMyTrips_WithoutTrips_Returns200AndEmptyList() throws Exception {
+        AppUser driver = createVerifiedUser("conducteur@univ-tlse3.fr");
+        AppUser otherDriver = createVerifiedUser("autre@univ-tlse3.fr");
+        Vehicle otherVehicle = createVehicle(otherDriver, true);
+        createTrip(otherDriver, otherVehicle, TripStatus.PUBLISHED);
+
+        String accessToken = accessTokenService.createAccessToken(driver.getUserId());
+
+        mockMvc.perform(get(MY_TRIPS_ENDPOINT)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    @DisplayName("La liste des trajets du conducteur exige une authentification")
+    void getMyTrips_WithoutToken_Returns401() throws Exception {
+        mockMvc.perform(get(MY_TRIPS_ENDPOINT))
+                .andExpect(status().isUnauthorized());
+    }
+
     private Trip createTrip(AppUser driver, Vehicle vehicle, TripStatus status) {
+        return createTrip(driver, vehicle, status, futureDeparture());
+    }
+
+    private Trip createTrip(AppUser driver, Vehicle vehicle, TripStatus status, Instant departureDatetime) {
         return tripRepository.saveAndFlush(Trip.builder()
                 .departureAddress("Place de la Mairie, 31170 Tournefeuille")
                 .departureLat(43.5832)
@@ -358,7 +427,7 @@ class TripIntegrationTest {
                 .arrivalAddress("133B Avenue de Rangueil, 31400 Toulouse")
                 .arrivalLat(43.5702)
                 .arrivalLng(1.4650)
-                .departureDatetime(futureDeparture())
+                .departureDatetime(departureDatetime)
                 .offeredSeats(3)
                 .availableSeats(3)
                 .distanceKm(new BigDecimal("12.15"))
