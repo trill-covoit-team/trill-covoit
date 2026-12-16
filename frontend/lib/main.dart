@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/constants/api_constants.dart';
+import 'package:trill_covoit/core/navigation/main_shell.dart';
 import 'package:trill_covoit/core/network/api_client.dart';
 import 'package:trill_covoit/core/theme/app_theme.dart';
 import 'package:trill_covoit/features/auth/auth_api_service.dart';
@@ -11,7 +12,6 @@ import 'package:trill_covoit/features/auth/landing_screen.dart';
 import 'package:trill_covoit/features/auth/login_screen.dart';
 import 'package:trill_covoit/features/auth/register_screen.dart';
 import 'package:trill_covoit/features/user/user_api_service.dart';
-import 'package:trill_covoit/features/user/user_profile_screen.dart';
 import 'package:trill_covoit/features/user/user_provider.dart';
 import 'package:trill_covoit/features/vehicles/vehicle_api_service.dart';
 import 'package:trill_covoit/features/vehicles/vehicle_provider.dart';
@@ -164,7 +164,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
         darkTheme: AppTheme.dark,
         themeMode: ThemeMode.system,
         debugShowCheckedModeBanner: false,
-        home: UserProfileScreen(
+        home: MainShell(
           onLogout: () => context.read<AuthProvider>().logout(),
         ),
       ),
