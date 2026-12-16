@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/theme/tokens.dart';
 import 'package:trill_covoit/core/widgets/app_error_banner.dart';
+import 'package:trill_covoit/core/widgets/app_info_banner.dart';
 import 'package:trill_covoit/features/auth/auth_provider.dart';
+import 'package:trill_covoit/features/auth/login_screen.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({
@@ -199,7 +201,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
               if (_showInitialMessage &&
                   widget.initialMessage != null &&
                   !_verified) ...[
-                _InfoBanner(message: widget.initialMessage!),
+                AppInfoBanner(message: widget.initialMessage!),
                 const SizedBox(height: AppSpace.s16),
               ],
               if (_verified) ...[
@@ -209,7 +211,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                   color: AppColors.success,
                 ),
                 const SizedBox(height: AppSpace.s16),
-                _InfoBanner(
+                AppInfoBanner(
                   message:
                       auth.successMessage ??
                       'Votre adresse email a été validée.',
@@ -219,9 +221,16 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                   key: const ValueKey('verify-done-button'),
                   onPressed: () {
                     auth.clearMessages();
-                    Navigator.of(context).pop();
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute<void>(
+                        builder: (_) => LoginScreen(
+                          initialEmail: widget.email,
+                          initialMessage: 'Votre adresse email a été validée.',
+                        ),
+                      ),
+                    );
                   },
-                  child: const Text('Retour à l’accueil'),
+                  child: const Text('Se connecter'),
                 ),
               ] else ...[
                 if (errorMessage != null) ...[
@@ -266,37 +275,6 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _InfoBanner extends StatelessWidget {
-  const _InfoBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.s12),
-      decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.primary.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.check_circle_outline, color: colors.primary, size: 20),
-          const SizedBox(width: AppSpace.s8),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ),
-        ],
       ),
     );
   }

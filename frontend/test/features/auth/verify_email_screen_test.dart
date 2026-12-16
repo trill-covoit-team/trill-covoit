@@ -11,6 +11,7 @@ import 'package:trill_covoit/core/network/api_client.dart';
 import 'package:trill_covoit/core/theme/app_theme.dart';
 import 'package:trill_covoit/features/auth/auth_api_service.dart';
 import 'package:trill_covoit/features/auth/auth_provider.dart';
+import 'package:trill_covoit/features/auth/login_screen.dart';
 import 'package:trill_covoit/features/auth/verify_email_screen.dart';
 
 void main() {
@@ -103,6 +104,14 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('verify-done-button')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('verify-done-button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+      final emailField = tester.widget<TextFormField>(
+        find.byKey(const ValueKey('login-email-field')),
+      );
+      expect(emailField.controller!.text, 'etudiant@univ-tlse3.fr');
     },
   );
 

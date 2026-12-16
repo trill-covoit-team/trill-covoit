@@ -16,6 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Objects;
 
 @RestController
@@ -49,6 +50,14 @@ public class TripController {
     public ResponseEntity<TripResponse> updateTrip(@AuthenticationPrincipal Jwt jwt, @PathVariable Long tripId, @Valid @RequestBody UpdateTripRequest request) {
         Long userId = Long.valueOf(Objects.requireNonNull(jwt.getSubject()));
         TripResponse response = tripService.updateTrip(userId, tripId, request);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Lister mes trajets")
+    @GetMapping("/users/me/trips")
+    public ResponseEntity<List<TripResponse>> getMyTrips(@AuthenticationPrincipal Jwt jwt) {
+        Long userId = Long.valueOf(Objects.requireNonNull(jwt.getSubject()));
+        List<TripResponse> response = tripService.getMyTrips(userId);
         return ResponseEntity.ok(response);
     }
 }

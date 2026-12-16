@@ -14,8 +14,9 @@ typedef PhotoPickerCallback = Future<PickedPhoto?> Function(ImageSource source);
 
 class UserProfileScreen extends StatefulWidget {
   final PhotoPickerCallback? pickImage;
+  final VoidCallback? onLogout;
 
-  const UserProfileScreen({super.key, this.pickImage});
+  const UserProfileScreen({super.key, this.pickImage, this.onLogout});
 
   @override
   State<UserProfileScreen> createState() => _UserProfileScreenState();
@@ -153,6 +154,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   ),
                 );
               },
+            ),
+          if (widget.onLogout != null)
+            IconButton(
+              key: const ValueKey('profile-logout-button'),
+              icon: const Icon(Icons.logout),
+              tooltip: 'Se déconnecter',
+              onPressed: widget.onLogout,
             ),
         ],
       ),
