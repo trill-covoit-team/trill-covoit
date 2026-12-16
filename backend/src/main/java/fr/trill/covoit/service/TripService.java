@@ -2,10 +2,7 @@ package fr.trill.covoit.service;
 
 import fr.trill.covoit.dto.CreateTripRequest;
 import fr.trill.covoit.dto.TripResponse;
-import fr.trill.covoit.exception.InvalidTripLocationsException;
-import fr.trill.covoit.exception.TripCapacityExceededException;
-import fr.trill.covoit.exception.TripNotFoundException;
-import fr.trill.covoit.exception.VehicleNotFoundException;
+import fr.trill.covoit.exception.*;
 import fr.trill.covoit.model.AppUser;
 import fr.trill.covoit.model.Trip;
 import fr.trill.covoit.model.Vehicle;
@@ -111,6 +108,23 @@ public class TripService {
 
         if (trip.getStatus() != TripStatus.PUBLISHED && !trip.getDriver().getUserId().equals(userId)) {
             throw new TripNotFoundException();
+        }
+
+        return toResponse(trip);
+    }
+
+    @Transactional
+    public TripResponse updateTrip(Long userId, Long tripId) {
+        Trip trip = tripRepository.findById(tripId).orElseThrow(TripNotFoundException::new);
+
+        if (!userId.equals(trip.getDriver().getUserId())) {
+            throw new NotDriverTripException();
+        }
+        if (trip.getStatus() == TripStatus.CANCELLED || trip.getStatus() == TripStatus.COMPLETED) {
+            throw new TripNotModifiableException();
+        }
+        if (trip.getAvailableSeats() < trip.getOfferedSeats()) {
+            throw new TripHasConfirmedBookingsException();
         }
 
         return toResponse(trip);

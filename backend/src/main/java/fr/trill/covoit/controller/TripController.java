@@ -3,6 +3,7 @@ package fr.trill.covoit.controller;
 import fr.trill.covoit.config.OpenApiConfig;
 import fr.trill.covoit.dto.CreateTripRequest;
 import fr.trill.covoit.dto.TripResponse;
+import fr.trill.covoit.dto.UpdateTripRequest;
 import fr.trill.covoit.service.TripService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -40,6 +41,14 @@ public class TripController {
     public ResponseEntity<TripResponse> getTrip(@AuthenticationPrincipal Jwt jwt, @PathVariable Long tripId) {
         Long userId = Long.valueOf(Objects.requireNonNull(jwt.getSubject()));
         TripResponse response = tripService.getTrip(userId, tripId);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Modifier un trajet à venir sans  reservation confirmé")
+    @PatchMapping("/trips/{tripId}")
+    public ResponseEntity<TripResponse> updateTrip(@AuthenticationPrincipal Jwt jwt, @PathVariable Long tripId, @Valid @RequestBody UpdateTripRequest request) {
+        Long userId = Long.valueOf(Objects.requireNonNull(jwt.getSubject()));
+        TripResponse response = tripService.updateTrip(userId, tripId);
         return ResponseEntity.ok(response);
     }
 }

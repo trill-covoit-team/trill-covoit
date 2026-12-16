@@ -26,4 +26,22 @@ public class TripExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ErrorResponse("TRIP_NOT_FOUND", ex.getMessage()));
     }
+
+    @ExceptionHandler(NotDriverTripException.class)
+    public ResponseEntity<ErrorResponse> handleNotDriverTrip(NotDriverTripException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new ErrorResponse("FORBIDDEN", ex.getMessage()));
+    }
+
+    @ExceptionHandler(TripNotModifiableException.class)
+    public ResponseEntity<ErrorResponse> handleTripNotModifiable(TripNotModifiableException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("TRIP_NOT_MODIFIABLE", ex.getMessage()));
+    }
+
+    @ExceptionHandler(TripHasConfirmedBookingsException.class)
+    public ResponseEntity<ErrorResponse> handleTripHasConfirmedBookings(TripHasConfirmedBookingsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("TRIP_HAS_CONFIRMED_BOOKINGS ", ex.getMessage()));
+    }
 }
