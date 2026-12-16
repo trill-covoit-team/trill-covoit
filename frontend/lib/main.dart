@@ -11,6 +11,8 @@ import 'package:trill_covoit/features/auth/auth_session.dart';
 import 'package:trill_covoit/features/auth/landing_screen.dart';
 import 'package:trill_covoit/features/auth/login_screen.dart';
 import 'package:trill_covoit/features/auth/register_screen.dart';
+import 'package:trill_covoit/features/trips/trip_api_service.dart';
+import 'package:trill_covoit/features/trips/trip_provider.dart';
 import 'package:trill_covoit/features/user/user_api_service.dart';
 import 'package:trill_covoit/features/user/user_provider.dart';
 import 'package:trill_covoit/features/vehicles/vehicle_api_service.dart';
@@ -155,6 +157,11 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
         ChangeNotifierProvider(
           create: (_) => VehicleProvider(
             apiService: VehicleApiService(apiClient: _apiClient),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => TripProvider(
+            apiService: TripApiService(apiClient: _apiClient),
           ),
         ),
       ],

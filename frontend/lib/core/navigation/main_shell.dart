@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:trill_covoit/core/theme/tokens.dart';
+import 'package:trill_covoit/features/trips/my_trips_screen.dart';
 import 'package:trill_covoit/features/user/user_profile_screen.dart';
 
 class MainShell extends StatefulWidget {
@@ -46,11 +47,7 @@ class _MainShellState extends State<MainShell> {
         icon: Icons.add_circle_outline,
         subtitle: 'La publication d\'un trajet arrive prochainement.',
       ),
-      2 => const _PlaceholderTab(
-        title: 'Mes trajets',
-        icon: Icons.directions_car_outlined,
-        subtitle: 'Le suivi de vos trajets arrive prochainement.',
-      ),
+      2 => const MyTripsScreen(),
       3 => UserProfileScreen(onLogout: widget.onLogout),
       _ => const SizedBox.shrink(),
     };
