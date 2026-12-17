@@ -13,10 +13,19 @@ class TripProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
 
+  Trip? _selectedTrip;
+  int? _loadingTripId;
+  bool _isLoadingDetail = false;
+  String? _detailErrorMessage;
+
   List<Trip> get myTrips => List.unmodifiable(_myTrips);
   bool get hasLoaded => _hasLoaded;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  Trip? get selectedTrip => _selectedTrip;
+  bool get isLoadingDetail => _isLoadingDetail;
+  String? get detailErrorMessage => _detailErrorMessage;
 
   /// Charge (ou recharge) les trajets de l'utilisateur authentifié.
   Future<void> loadMyTrips() async {
@@ -36,6 +45,44 @@ class TripProvider extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  /// Charge (ou recharge) le détail d'un trajet par son identifiant.
+  Future<void> loadTripDetail(int tripId) async {
+    if (_isLoadingDetail && _loadingTripId == tripId) return;
+
+    if (_selectedTrip?.tripId != tripId) {
+      _selectedTrip = null;
+    }
+
+    _loadingTripId = tripId;
+    _isLoadingDetail = true;
+    _detailErrorMessage = null;
+    notifyListeners();
+
+    try {
+      final trip = await _apiService.getTrip(tripId);
+      if (_loadingTripId != tripId) return;
+
+      _selectedTrip = trip;
+      if (_myTrips.any((item) => item.tripId == tripId)) {
+        _myTrips = _myTrips
+            .map((item) => item.tripId == tripId ? trip : item)
+            .toList();
+      }
+    } on ApiException catch (e) {
+      if (_loadingTripId != tripId) return;
+      _detailErrorMessage = e.message;
+    } catch (_) {
+      if (_loadingTripId != tripId) return;
+      _detailErrorMessage = 'Une erreur inattendue est survenue.';
+    } finally {
+      if (_loadingTripId == tripId) {
+        _isLoadingDetail = false;
+        _loadingTripId = null;
+        notifyListeners();
+      }
     }
   }
 }

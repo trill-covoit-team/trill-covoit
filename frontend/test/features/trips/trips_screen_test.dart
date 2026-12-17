@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/network/api_client.dart';
 import 'package:trill_covoit/features/trips/my_trips_screen.dart';
 import 'package:trill_covoit/features/trips/trip_api_service.dart';
+import 'package:trill_covoit/features/trips/trip_detail_screen.dart';
 import 'package:trill_covoit/features/trips/trip_provider.dart';
 
 void main() {
@@ -199,6 +200,114 @@ void main() {
         expect(calls, 2);
         expect(find.text('Place Sainte-Cécile, 81000 Albi'), findsOneWidget);
         expect(find.text('Impossible de charger vos trajets.'), findsNothing);
+      },
+    );
+  });
+
+  group('TripDetailScreen — GET /trips/{tripId}', () {
+    testWidgets(
+      'Navigue depuis MyTripsScreen vers TripDetailScreen et affiche le détail complet',
+      (tester) async {
+        var detailCalls = 0;
+
+        await tester.pumpWidget(
+          buildApp((request) async {
+            if (request.method == 'GET' &&
+                request.url.path == '/users/me/trips') {
+              return http.Response(
+                jsonEncode([tripJson(tripId: 3)]),
+                200,
+                headers: jsonHeaders,
+              );
+            }
+            if (request.method == 'GET' && request.url.path == '/trips/3') {
+              detailCalls++;
+              expect(request.headers['Authorization'], 'Bearer jwt-test-token');
+              return http.Response(
+                jsonEncode(tripJson(tripId: 3)),
+                200,
+                headers: jsonHeaders,
+              );
+            }
+            return http.Response('', 404);
+          }),
+        );
+
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Place Sainte-Cécile, 81000 Albi'));
+        await tester.pumpAndSettle();
+
+        expect(detailCalls, 1);
+        expect(find.byType(TripDetailScreen), findsOneWidget);
+        expect(find.text('Détail du trajet'), findsOneWidget);
+        expect(find.text('Publié'), findsOneWidget);
+        expect(
+          find.text('118 Route de Narbonne, 31062 Toulouse'),
+          findsOneWidget,
+        );
+        expect(find.text('Place Sainte-Cécile, 81000 Albi'), findsOneWidget);
+        expect(find.text('84,7 km'), findsOneWidget);
+        expect(find.text('1 h 09'), findsOneWidget);
+        expect(find.text('3 places libres sur 3 proposées'), findsOneWidget);
+        expect(find.text('4,23 €'), findsOneWidget);
+        expect(find.text('16,93 €'), findsOneWidget);
+        expect(find.text(pricingRule), findsOneWidget);
+        expect(find.text('Camille Martin'), findsOneWidget);
+        expect(find.text('CM'), findsOneWidget);
+        expect(find.text('Membre depuis janvier 2026'), findsOneWidget);
+        expect(
+          find.text('Étudiant à l\'IUT de Toulouse, trajets quotidiens.'),
+          findsOneWidget,
+        );
+        expect(find.text('Renault Clio V'), findsOneWidget);
+        expect(find.text('4 places passagers'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Affiche une erreur sur le détail puis recharge au clic sur Réessayer',
+      (tester) async {
+        var calls = 0;
+
+        await tester.pumpWidget(
+          buildApp((request) async {
+            expect(request.method, 'GET');
+            expect(request.url.path, '/trips/42');
+            calls++;
+            if (calls == 1) {
+              return http.Response(
+                jsonEncode({'message': 'Trajet introuvable.'}),
+                404,
+                headers: jsonHeaders,
+              );
+            }
+            return http.Response(
+              jsonEncode(
+                tripJson(
+                  tripId: 42,
+                  durationMinutes: 28,
+                  distanceKm: 15.88,
+                  availableSeats: 0,
+                  offeredSeats: 2,
+                ),
+              ),
+              200,
+              headers: jsonHeaders,
+            );
+          }, home: const TripDetailScreen(tripId: 42)),
+        );
+
+        await tester.pumpAndSettle();
+
+        expect(find.text('Trajet introuvable.'), findsOneWidget);
+        await tester.tap(find.text('Réessayer'));
+        await tester.pumpAndSettle();
+
+        expect(calls, 2);
+        expect(find.text('15,9 km'), findsOneWidget);
+        expect(find.text('28 min'), findsOneWidget);
+        expect(find.text('Complet (0 sur 2 proposées)'), findsOneWidget);
       },
     );
   });

@@ -4,6 +4,7 @@ import 'package:trill_covoit/core/theme/tokens.dart';
 import 'package:trill_covoit/core/widgets/app_error_banner.dart';
 import 'package:trill_covoit/core/widgets/app_error_state.dart';
 import 'package:trill_covoit/features/trips/trip.dart';
+import 'package:trill_covoit/features/trips/trip_detail_screen.dart';
 import 'package:trill_covoit/features/trips/trip_display_helpers.dart';
 import 'package:trill_covoit/features/trips/trip_provider.dart';
 
@@ -64,7 +65,16 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
             const _EmptyState()
           else
             for (final trip in provider.myTrips) ...[
-              _TripCard(trip: trip),
+              _TripCard(
+                trip: trip,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => TripDetailScreen(tripId: trip.tripId),
+                    ),
+                  );
+                },
+              ),
               const SizedBox(height: AppSpace.s12),
             ],
         ],
@@ -75,8 +85,9 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
 
 class _TripCard extends StatelessWidget {
   final Trip trip;
+  final VoidCallback? onTap;
 
-  const _TripCard({required this.trip});
+  const _TripCard({required this.trip, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -86,60 +97,63 @@ class _TripCard extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.s16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    formatTripDateTime(trip.departureDatetime),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      formatTripDateTime(trip.departureDatetime),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: AppSpace.s8),
-                TripStatusBadge(status: trip.status),
-              ],
-            ),
-            const SizedBox(height: AppSpace.s12),
-            _RouteLine(
-              icon: Icons.trip_origin,
-              iconColor: colors.primary,
-              address: trip.departureAddress,
-            ),
-            const SizedBox(height: AppSpace.s8),
-            _RouteLine(
-              icon: Icons.place_outlined,
-              iconColor: colors.secondary,
-              address: trip.arrivalAddress,
-            ),
-            const SizedBox(height: AppSpace.s12),
-            const Divider(),
-            const SizedBox(height: AppSpace.s12),
-            Row(
-              children: [
-                Icon(Icons.event_seat_outlined, size: 16, color: muted),
-                const SizedBox(width: AppSpace.s4),
-                Expanded(
-                  child: Text(
-                    formatTripSeatsCompact(trip),
-                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                  const SizedBox(width: AppSpace.s8),
+                  TripStatusBadge(status: trip.status),
+                ],
+              ),
+              const SizedBox(height: AppSpace.s12),
+              _RouteLine(
+                icon: Icons.trip_origin,
+                iconColor: colors.primary,
+                address: trip.departureAddress,
+              ),
+              const SizedBox(height: AppSpace.s8),
+              _RouteLine(
+                icon: Icons.place_outlined,
+                iconColor: colors.secondary,
+                address: trip.arrivalAddress,
+              ),
+              const SizedBox(height: AppSpace.s12),
+              const Divider(),
+              const SizedBox(height: AppSpace.s12),
+              Row(
+                children: [
+                  Icon(Icons.event_seat_outlined, size: 16, color: muted),
+                  const SizedBox(width: AppSpace.s4),
+                  Expanded(
+                    child: Text(
+                      formatTripSeatsCompact(trip),
+                      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
                   ),
-                ),
-                Text(
-                  '${formatTripPrice(trip.pricePerSeat)} / place',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w700,
+                  Text(
+                    '${formatTripPrice(trip.pricePerSeat)} / place',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
