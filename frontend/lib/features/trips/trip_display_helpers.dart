@@ -80,10 +80,35 @@ String formatTripPrice(double amount) {
   return '${amount.toStringAsFixed(2).replaceAll('.', ',')} €';
 }
 
+String formatTripDuration(int minutes) {
+  if (minutes < 60) {
+    return '$minutes min';
+  }
+  final hours = minutes ~/ 60;
+  final remainingMinutes = minutes % 60;
+  if (remainingMinutes == 0) {
+    return '$hours h';
+  }
+  return '$hours h ${remainingMinutes.toString().padLeft(2, '0')}';
+}
+
+String formatTripDistance(double distanceKm) {
+  return '${distanceKm.toStringAsFixed(1).replaceAll('.', ',')} km';
+}
+
 String formatTripSeatsCompact(Trip trip) {
   if (trip.availableSeats == 0) {
     return 'Complet (0/${trip.offeredSeats})';
   }
   final unit = trip.availableSeats == 1 ? 'place libre' : 'places libres';
   return '${trip.availableSeats} $unit / ${trip.offeredSeats}';
+}
+
+String formatTripSeatsDetail(Trip trip) {
+  final offeredUnit = trip.offeredSeats == 1 ? 'proposée' : 'proposées';
+  if (trip.availableSeats == 0) {
+    return 'Complet (0 sur ${trip.offeredSeats} $offeredUnit)';
+  }
+  final unit = trip.availableSeats == 1 ? 'place libre' : 'places libres';
+  return '${trip.availableSeats} $unit sur ${trip.offeredSeats} $offeredUnit';
 }

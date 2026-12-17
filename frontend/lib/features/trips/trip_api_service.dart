@@ -17,6 +17,12 @@ class TripApiService {
     return data.map(_parseTrip).toList();
   }
 
+  /// Récupère le détail d'un trajet par son identifiant.
+  Future<Trip> getTrip(int tripId) async {
+    final data = await _client.get('/trips/$tripId');
+    return _parseTrip(data);
+  }
+
   Trip _parseTrip(dynamic data) {
     if (data is! Map<String, dynamic>) {
       throw const ApiException(message: 'Réponse invalide du serveur.');
