@@ -1,6 +1,8 @@
 package fr.trill.covoit.service;
 
 import fr.trill.covoit.dto.CreateTripRequest;
+import fr.trill.covoit.dto.EstimateTripRequest;
+import fr.trill.covoit.dto.EstimateTripResponse;
 import fr.trill.covoit.dto.TripResponse;
 import fr.trill.covoit.exception.InvalidTripLocationsException;
 import fr.trill.covoit.exception.TripCapacityExceededException;
@@ -57,12 +59,9 @@ public class TripService {
 
     @Transactional
     public TripResponse createTrip(Long userId, CreateTripRequest request) {
-        double straightLineKm = HaversineRoutingService.haversineKm(
+        validateLocations(
                 request.getDepartureLat(), request.getDepartureLng(),
                 request.getArrivalLat(), request.getArrivalLng());
-        if (straightLineKm < MIN_STRAIGHT_LINE_DISTANCE_KM) {
-            throw new InvalidTripLocationsException();
-        }
 
         Long vehicleId = request.getVehicleId();
 
@@ -125,5 +124,32 @@ public class TripService {
         return trips.stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    public EstimateTripResponse estimateTrip(EstimateTripRequest request) {
+        validateLocations(
+                request.getDepartureLat(), request.getDepartureLng(),
+                request.getArrivalLat(), request.getArrivalLng());
+
+        RouteCalculation route = routingService.calculateRoute(
+                request.getDepartureLat(), request.getDepartureLng(),
+                request.getArrivalLat(), request.getArrivalLng());
+        TripPricingEstimate pricing = tripPricingService.estimate(route.distanceKm(), request.getOfferedSeats());
+
+        return EstimateTripResponse.builder()
+                .distanceKm(route.distanceKm())
+                .durationMinutes(route.durationMinutes())
+                .estimatedTotalCost(pricing.estimatedTotalCost())
+                .pricePerSeat(pricing.pricePerSeat())
+                .pricingRule(pricing.pricingRule())
+                .build();
+    }
+
+    private void validateLocations(double departureLat, double departureLng, double arrivalLat, double arrivalLng) {
+        double straightLineKm = HaversineRoutingService.haversineKm(
+                departureLat, departureLng, arrivalLat, arrivalLng);
+        if (straightLineKm < MIN_STRAIGHT_LINE_DISTANCE_KM) {
+            throw new InvalidTripLocationsException();
+        }
     }
 }
