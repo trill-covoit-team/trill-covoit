@@ -8,6 +8,7 @@ import fr.trill.covoit.repository.AppUserRepository;
 import fr.trill.covoit.repository.TripRepository;
 import fr.trill.covoit.repository.VehicleRepository;
 import fr.trill.covoit.service.AccessTokenService;
+import fr.trill.covoit.service.TripPricingService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,7 @@ class TripIntegrationTest {
 
     private static final String TRIPS_ENDPOINT = "/trips";
     private static final String MY_TRIPS_ENDPOINT = "/users/me/trips";
+    private static final String ESTIMATE_TRIP_ENDPOINT = "/trips/estimate";
 
     @Autowired
     private MockMvc mockMvc;
@@ -87,6 +89,27 @@ class TripIntegrationTest {
                 Arguments.of("offeredSeats", "0", "VALIDATION_ERROR"),
                 Arguments.of("departureDatetime", "null", "VALIDATION_ERROR"),
                 Arguments.of("departureDatetime", "\"demain\"", "INVALID_REQUEST_BODY"),
+                Arguments.of("offeredSeats", "2.5", "INVALID_REQUEST_BODY")
+        );
+    }
+
+    private static Stream<Arguments> invalidEstimateRequests() {
+        return Stream.of(
+                Arguments.of("departureLat", "null", "VALIDATION_ERROR"),
+                Arguments.of("departureLat", "-91.0", "VALIDATION_ERROR"),
+                Arguments.of("departureLat", "91.0", "VALIDATION_ERROR"),
+                Arguments.of("departureLng", "null", "VALIDATION_ERROR"),
+                Arguments.of("departureLng", "-181.0", "VALIDATION_ERROR"),
+                Arguments.of("departureLng", "181.0", "VALIDATION_ERROR"),
+                Arguments.of("arrivalLat", "null", "VALIDATION_ERROR"),
+                Arguments.of("arrivalLat", "-95.0", "VALIDATION_ERROR"),
+                Arguments.of("arrivalLat", "95.0", "VALIDATION_ERROR"),
+                Arguments.of("arrivalLng", "null", "VALIDATION_ERROR"),
+                Arguments.of("arrivalLng", "-185.0", "VALIDATION_ERROR"),
+                Arguments.of("arrivalLng", "185.0", "VALIDATION_ERROR"),
+                Arguments.of("offeredSeats", "null", "VALIDATION_ERROR"),
+                Arguments.of("offeredSeats", "0", "VALIDATION_ERROR"),
+                Arguments.of("offeredSeats", "-1", "VALIDATION_ERROR"),
                 Arguments.of("offeredSeats", "2.5", "INVALID_REQUEST_BODY")
         );
     }
@@ -415,6 +438,109 @@ class TripIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    @DisplayName("L'estimation renvoie la distance, la durée et les frais sans rien enregistrer en base")
+    void estimateTrip_WithValidRequest_Returns200WithoutPersisting() throws Exception {
+        AppUser user = createVerifiedUser("conducteur@univ-tlse3.fr");
+
+        var result = sendEstimateRequest(user, validEstimateRequest())
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode response = objectMapper.readTree(result.getResponse().getContentAsString());
+        assertThat(response.get("distanceKm").decimalValue()).isPositive();
+        assertThat(response.get("durationMinutes").asInt()).isPositive();
+        assertThat(response.get("estimatedTotalCost").decimalValue()).isPositive();
+        assertThat(response.get("pricePerSeat").decimalValue()).isGreaterThanOrEqualTo(new BigDecimal("0.50"));
+        assertThat(response.get("pricingRule").asString()).isEqualTo(TripPricingService.PRICING_RULE);
+        assertThat(tripRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("L'estimation produit les mêmes valeurs de routage et de tarif que la publication")
+    void estimateTrip_MatchesCreateTripPricingAndRouting() throws Exception {
+        AppUser driver = createVerifiedUser("conducteur@univ-tlse3.fr");
+        Vehicle vehicle = createVehicle(driver, true);
+
+        var estimateResult = sendEstimateRequest(driver, validEstimateRequest())
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode estimate = objectMapper.readTree(estimateResult.getResponse().getContentAsString());
+
+        var createResult = sendRequest(driver, validRequest(vehicle.getVehicleId(), futureDeparture()))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode created = objectMapper.readTree(createResult.getResponse().getContentAsString());
+
+        assertThat(estimate.get("distanceKm").decimalValue())
+                .isEqualByComparingTo(created.get("distanceKm").decimalValue());
+        assertThat(estimate.get("durationMinutes").asInt())
+                .isEqualTo(created.get("durationMinutes").asInt());
+        assertThat(estimate.get("estimatedTotalCost").decimalValue())
+                .isEqualByComparingTo(created.get("estimatedTotalCost").decimalValue());
+        assertThat(estimate.get("pricePerSeat").decimalValue())
+                .isEqualByComparingTo(created.get("pricePerSeat").decimalValue());
+        assertThat(estimate.get("pricingRule").asString())
+                .isEqualTo(created.get("pricingRule").asString());
+    }
+
+    @Test
+    @DisplayName("L'estimation applique le plancher minimal de 0,50 € sur un trajet court")
+    void estimateTrip_WithShortTrip_AppliesMinimumSeatPrice() throws Exception {
+        AppUser user = createVerifiedUser("conducteur@univ-tlse3.fr");
+        ObjectNode request = validEstimateRequest();
+        // ~1 km à vol d'oiseau -> frais totaux < 0,50 € -> plancher appliqué
+        request.put("arrivalLat", 43.5920);
+        request.put("arrivalLng", 1.3457);
+
+        var result = sendEstimateRequest(user, request)
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode response = objectMapper.readTree(result.getResponse().getContentAsString());
+        assertThat(response.get("pricePerSeat").decimalValue()).isEqualByComparingTo("0.50");
+    }
+
+    @ParameterizedTest(name = "{0} = {1}")
+    @MethodSource("invalidEstimateRequests")
+    @DisplayName("Les contraintes du DTO d'estimation sont appliquées")
+    void estimateTrip_WithInvalidRequest_Returns400(
+            String field, String invalidJsonValue, String expectedCode) throws Exception {
+        AppUser user = createVerifiedUser("conducteur@univ-tlse3.fr");
+        ObjectNode request = validEstimateRequest();
+        request.set(field, objectMapper.readTree(invalidJsonValue));
+
+        var response = sendEstimateRequest(user, request)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(expectedCode));
+
+        if ("VALIDATION_ERROR".equals(expectedCode)) {
+            response.andExpect(jsonPath("$.fieldErrors." + field).isNotEmpty());
+        }
+    }
+
+    @Test
+    @DisplayName("Un départ et une arrivée identiques sont refusés à l'estimation")
+    void estimateTrip_WithSameLocations_Returns400() throws Exception {
+        AppUser user = createVerifiedUser("conducteur@univ-tlse3.fr");
+        ObjectNode request = validEstimateRequest();
+        request.put("arrivalLat", 43.5832);
+        request.put("arrivalLng", 1.3457);
+
+        sendEstimateRequest(user, request)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    @DisplayName("L'estimation exige une authentification")
+    void estimateTrip_WithoutToken_Returns401() throws Exception {
+        mockMvc.perform(post(ESTIMATE_TRIP_ENDPOINT)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validEstimateRequest())))
+                .andExpect(status().isUnauthorized());
+    }
+
     private Trip createTrip(AppUser driver, Vehicle vehicle, TripStatus status) {
         return createTrip(driver, vehicle, status, futureDeparture());
     }
@@ -489,6 +615,22 @@ class TripIntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessTokenService.createAccessToken(driver.getUserId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)));
+    }
+
+    private ResultActions sendEstimateRequest(AppUser user, ObjectNode request) throws Exception {
+        return mockMvc.perform(post(ESTIMATE_TRIP_ENDPOINT)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessTokenService.createAccessToken(user.getUserId()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)));
+    }
+
+    private ObjectNode validEstimateRequest() {
+        return objectMapper.createObjectNode()
+                .put("departureLat", 43.5832)
+                .put("departureLng", 1.3457)
+                .put("arrivalLat", 43.5702)
+                .put("arrivalLng", 1.4650)
+                .put("offeredSeats", 3);
     }
 
     private ObjectNode validRequest(long vehicleId, Instant departure) {

@@ -2,6 +2,8 @@ package fr.trill.covoit.controller;
 
 import fr.trill.covoit.config.OpenApiConfig;
 import fr.trill.covoit.dto.CreateTripRequest;
+import fr.trill.covoit.dto.EstimateTripRequest;
+import fr.trill.covoit.dto.EstimateTripResponse;
 import fr.trill.covoit.dto.TripResponse;
 import fr.trill.covoit.service.TripService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -48,6 +50,13 @@ public class TripController {
     public ResponseEntity<List<TripResponse>> getMyTrips(@AuthenticationPrincipal Jwt jwt) {
         Long userId = Long.valueOf(Objects.requireNonNull(jwt.getSubject()));
         List<TripResponse> response = tripService.getMyTrips(userId);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Estimer les frais d'un trajet")
+    @PostMapping("/trips/estimate")
+    public ResponseEntity<EstimateTripResponse> estimateTrip(@Valid @RequestBody EstimateTripRequest request) {
+        EstimateTripResponse response = tripService.estimateTrip(request);
         return ResponseEntity.ok(response);
     }
 }
