@@ -31,12 +31,12 @@ class TripPricingServiceTest {
     }
 
     @Test
-    @DisplayName("Arrondit au centime supérieur à mi-chemin (HALF_UP)")
-    void estimate_WithFractionalDivision_RoundsHalfUp() {
-        TripPricingEstimate estimate = pricingService.estimate(new BigDecimal("25.00"), 2);
+    @DisplayName("Arrondit au centime supérieur à mi-chemin exact (HALF_UP)")
+    void estimate_WithHalfwayCent_RoundsHalfUp() {
+        TripPricingEstimate estimate = pricingService.estimate(new BigDecimal("12.15"), 1);
 
-        // 25 * 0,20 = 5,00 € répartis sur 3 parts = 1,666... -> 1,67 €
-        assertThat(estimate.estimatedTotalCost()).isEqualByComparingTo("5.00");
-        assertThat(estimate.pricePerSeat()).isEqualByComparingTo("1.67");
+        // 12,15 * 0,20 = 2,43 € répartis sur 2 parts = 1,215 € -> 1,22 €
+        assertThat(estimate.estimatedTotalCost()).isEqualByComparingTo("2.43");
+        assertThat(estimate.pricePerSeat()).isEqualByComparingTo("1.22");
     }
 }

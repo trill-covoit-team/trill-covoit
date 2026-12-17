@@ -9,6 +9,9 @@ import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/navigation/main_shell.dart';
 import 'package:trill_covoit/core/network/api_client.dart';
 import 'package:trill_covoit/core/theme/app_theme.dart';
+import 'package:trill_covoit/features/trips/my_trips_screen.dart';
+import 'package:trill_covoit/features/trips/trip_api_service.dart';
+import 'package:trill_covoit/features/trips/trip_provider.dart';
 import 'package:trill_covoit/features/user/user_api_service.dart';
 import 'package:trill_covoit/features/user/user_profile_screen.dart';
 import 'package:trill_covoit/features/user/user_provider.dart';
@@ -25,9 +28,17 @@ void main() {
       baseUrl: baseUrl,
       tokenProvider: () => 'jwt-test-token',
     );
-    return ChangeNotifierProvider(
-      create: (_) =>
-          UserProvider(apiService: UserApiService(apiClient: apiClient)),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) =>
+              UserProvider(apiService: UserApiService(apiClient: apiClient)),
+        ),
+        ChangeNotifierProvider(
+          create: (_) =>
+              TripProvider(apiService: TripApiService(apiClient: apiClient)),
+        ),
+      ],
       child: MaterialApp(
         theme: AppTheme.light,
         home: MainShell(onLogout: onLogout),
@@ -41,9 +52,10 @@ void main() {
   );
 
   testWidgets(
-    'Affiche les 4 destinations, permet de changer d\'onglet et charge le profil à la demande',
+    'Affiche les 4 destinations, permet de changer d\'onglet et charge les écrans à la demande',
     (tester) async {
       var profileRequests = 0;
+      var tripsRequests = 0;
 
       await tester.pumpWidget(
         buildApp((request) async {
@@ -59,6 +71,15 @@ void main() {
                 'photoUrl': null,
                 'createdAt': '2026-01-15T10:00:00Z',
               }),
+              200,
+              headers: jsonHeaders,
+            );
+          }
+          if (request.method == 'GET' &&
+              request.url.path == '/users/me/trips') {
+            tripsRequests++;
+            return http.Response(
+              jsonEncode([]),
               200,
               headers: jsonHeaders,
             );
@@ -103,17 +124,16 @@ void main() {
       );
       expect(profileRequests, 0);
 
-      // Onglet 2 : Mes trajets
+      // Onglet 2 : Mes trajets (chargé à la première visite)
       await tester.tap(navItem('Mes trajets'));
       await tester.pumpAndSettle();
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         2,
       );
-      expect(
-        find.text('Le suivi de vos trajets arrive prochainement.'),
-        findsOneWidget,
-      );
+      expect(find.byType(MyTripsScreen), findsOneWidget);
+      expect(find.text('Aucun trajet publié'), findsOneWidget);
+      expect(tripsRequests, 1);
       expect(profileRequests, 0);
 
       // Onglet 3 : Profil (chargé à la première visite)
@@ -127,11 +147,14 @@ void main() {
       expect(find.text('Camille Martin'), findsOneWidget);
       expect(profileRequests, 1);
 
-      // Aller-retour sur Rechercher -> Profil : l'état est préservé (pas de nouvel appel).
+      // Aller-retour sur Rechercher -> Mes trajets -> Profil : l'état est préservé (pas de nouvel appel).
       await tester.tap(navItem('Rechercher'));
+      await tester.pumpAndSettle();
+      await tester.tap(navItem('Mes trajets'));
       await tester.pumpAndSettle();
       await tester.tap(navItem('Profil'));
       await tester.pumpAndSettle();
+      expect(tripsRequests, 1);
       expect(profileRequests, 1);
     },
   );
