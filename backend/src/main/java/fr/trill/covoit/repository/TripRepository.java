@@ -33,10 +33,8 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
             WHERE t.status = :status
               AND t.departureDatetime > :now
               AND t.departureDatetime >= :windowStart
-              AND (
-                    (:inclusiveWindowEnd = true AND t.departureDatetime <= :windowEnd)
-                    OR (:inclusiveWindowEnd = false AND t.departureDatetime < :windowEnd)
-                  )
+              AND t.departureDatetime <= :windowEnd
+              AND (:inclusiveWindowEnd = true OR t.departureDatetime < :windowEnd)
               AND t.availableSeats >= :minSeats
               AND (:maxPrice IS NULL OR t.pricePerSeat <= :maxPrice)
               AND (2.0 * 6371.0 * asin(sqrt(least(1.0,
