@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:trill_covoit/core/constants/api_constants.dart';
+import 'package:trill_covoit/core/location/geocoding_service.dart';
 import 'package:trill_covoit/core/navigation/main_shell.dart';
 import 'package:trill_covoit/core/network/api_client.dart';
 import 'package:trill_covoit/core/theme/app_theme.dart';
@@ -23,14 +24,11 @@ void main() {
 }
 
 class MainApp extends StatefulWidget {
-  const MainApp({
-    super.key,
-    this.authProvider,
-    this.apiClientBuilder,
-  });
+  const MainApp({super.key, this.authProvider, this.apiClientBuilder, this.geocodingService});
 
   final AuthProvider? authProvider;
   final ApiClient Function(TokenProvider tokenProvider)? apiClientBuilder;
+  final GeocodingService? geocodingService;
 
   @override
   State<MainApp> createState() => _MainAppState();
@@ -38,6 +36,7 @@ class MainApp extends StatefulWidget {
 
 class _MainAppState extends State<MainApp> {
   http.Client? _ownedHttpClient;
+  GeocodingService? _ownedGeocodingService;
 
   @override
   void dispose() {
@@ -57,38 +56,42 @@ class _MainAppState extends State<MainApp> {
     );
   }
 
+  GeocodingService _getGeocodingService() {
+    if (widget.geocodingService != null) {
+      return widget.geocodingService!;
+    }
+    _ownedHttpClient ??= http.Client();
+    return _ownedGeocodingService ??= GeocodingService(client: _ownedHttpClient!);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final shell = _AppShell(apiClientBuilder: _createApiClient);
+    final shell = _AppShell(
+      apiClientBuilder: _createApiClient,
+      geocodingServiceBuilder: _getGeocodingService,
+    );
 
     if (widget.authProvider != null) {
-      return ChangeNotifierProvider<AuthProvider>.value(
-        value: widget.authProvider!,
-        child: shell,
-      );
+      return ChangeNotifierProvider<AuthProvider>.value(value: widget.authProvider!, child: shell);
     }
 
     return ChangeNotifierProvider<AuthProvider>(
-      create: (_) => AuthProvider(
-        apiService: AuthApiService(
-          apiClient: _createApiClient(() => null),
-        ),
-      ),
+      create: (_) =>
+          AuthProvider(apiService: AuthApiService(apiClient: _createApiClient(() => null))),
       child: shell,
     );
   }
 }
 
 class _AppShell extends StatelessWidget {
-  const _AppShell({required this.apiClientBuilder});
+  const _AppShell({required this.apiClientBuilder, required this.geocodingServiceBuilder});
 
   final ApiClient Function(TokenProvider tokenProvider) apiClientBuilder;
+  final GeocodingService Function() geocodingServiceBuilder;
 
   @override
   Widget build(BuildContext context) {
-    final session = context.select<AuthProvider, AuthSession?>(
-      (auth) => auth.currentSession,
-    );
+    final session = context.select<AuthProvider, AuthSession?>((auth) => auth.currentSession);
 
     if (session != null) {
       // MultiProvider est monté au-dessus de MaterialApp (et donc du Navigator)
@@ -96,6 +99,7 @@ class _AppShell extends StatelessWidget {
       return _AuthenticatedShell(
         key: ValueKey(session.userId),
         apiClientBuilder: apiClientBuilder,
+        geocodingServiceBuilder: geocodingServiceBuilder,
       );
     }
 
@@ -107,16 +111,12 @@ class _AppShell extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       home: Builder(
         builder: (navigatorContext) => LandingScreen(
-          onStart: () => Navigator.of(navigatorContext).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const RegisterScreen(),
-            ),
-          ),
-          onLogin: () => Navigator.of(navigatorContext).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const LoginScreen(),
-            ),
-          ),
+          onStart: () => Navigator.of(
+            navigatorContext,
+          ).push(MaterialPageRoute<void>(builder: (_) => const RegisterScreen())),
+          onLogin: () => Navigator.of(
+            navigatorContext,
+          ).push(MaterialPageRoute<void>(builder: (_) => const LoginScreen())),
         ),
       ),
     );
@@ -127,9 +127,11 @@ class _AuthenticatedShell extends StatefulWidget {
   const _AuthenticatedShell({
     super.key,
     required this.apiClientBuilder,
+    required this.geocodingServiceBuilder,
   });
 
   final ApiClient Function(TokenProvider tokenProvider) apiClientBuilder;
+  final GeocodingService Function() geocodingServiceBuilder;
 
   @override
   State<_AuthenticatedShell> createState() => _AuthenticatedShellState();
@@ -137,32 +139,29 @@ class _AuthenticatedShell extends StatefulWidget {
 
 class _AuthenticatedShellState extends State<_AuthenticatedShell> {
   late final ApiClient _apiClient;
+  late final GeocodingService _geocodingService;
 
   @override
   void initState() {
     super.initState();
     final auth = context.read<AuthProvider>();
     _apiClient = widget.apiClientBuilder(() => auth.accessToken);
+    _geocodingService = widget.geocodingServiceBuilder();
   }
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        Provider<GeocodingService>.value(value: _geocodingService),
         ChangeNotifierProvider(
-          create: (_) => UserProvider(
-            apiService: UserApiService(apiClient: _apiClient),
-          ),
+          create: (_) => UserProvider(apiService: UserApiService(apiClient: _apiClient)),
         ),
         ChangeNotifierProvider(
-          create: (_) => VehicleProvider(
-            apiService: VehicleApiService(apiClient: _apiClient),
-          ),
+          create: (_) => VehicleProvider(apiService: VehicleApiService(apiClient: _apiClient)),
         ),
         ChangeNotifierProvider(
-          create: (_) => TripProvider(
-            apiService: TripApiService(apiClient: _apiClient),
-          ),
+          create: (_) => TripProvider(apiService: TripApiService(apiClient: _apiClient)),
         ),
       ],
       child: MaterialApp(
@@ -171,9 +170,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
         darkTheme: AppTheme.dark,
         themeMode: ThemeMode.system,
         debugShowCheckedModeBanner: false,
-        home: MainShell(
-          onLogout: () => context.read<AuthProvider>().logout(),
-        ),
+        home: MainShell(onLogout: () => context.read<AuthProvider>().logout()),
       ),
     );
   }
