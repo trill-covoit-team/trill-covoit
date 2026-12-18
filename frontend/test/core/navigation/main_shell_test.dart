@@ -6,15 +6,19 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
+import 'package:trill_covoit/core/location/geocoding_service.dart';
 import 'package:trill_covoit/core/navigation/main_shell.dart';
 import 'package:trill_covoit/core/network/api_client.dart';
 import 'package:trill_covoit/core/theme/app_theme.dart';
+import 'package:trill_covoit/features/trips/create_trip_screen.dart';
 import 'package:trill_covoit/features/trips/my_trips_screen.dart';
 import 'package:trill_covoit/features/trips/trip_api_service.dart';
 import 'package:trill_covoit/features/trips/trip_provider.dart';
 import 'package:trill_covoit/features/user/user_api_service.dart';
 import 'package:trill_covoit/features/user/user_profile_screen.dart';
 import 'package:trill_covoit/features/user/user_provider.dart';
+import 'package:trill_covoit/features/vehicles/vehicle_api_service.dart';
+import 'package:trill_covoit/features/vehicles/vehicle_provider.dart';
 
 void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
@@ -23,16 +27,25 @@ void main() {
   const jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
 
   Widget buildApp(MockClientHandler handler, {VoidCallback? onLogout}) {
+    final mockClient = MockClient(handler);
     final apiClient = ApiClient(
-      client: MockClient(handler),
+      client: mockClient,
       baseUrl: baseUrl,
       tokenProvider: () => 'jwt-test-token',
     );
     return MultiProvider(
       providers: [
+        Provider<GeocodingService>.value(
+          value: GeocodingService(client: mockClient),
+        ),
         ChangeNotifierProvider(
           create: (_) =>
               UserProvider(apiService: UserApiService(apiClient: apiClient)),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => VehicleProvider(
+            apiService: VehicleApiService(apiClient: apiClient),
+          ),
         ),
         ChangeNotifierProvider(
           create: (_) =>
@@ -55,6 +68,7 @@ void main() {
     'Affiche les 4 destinations, permet de changer d\'onglet et charge les écrans à la demande',
     (tester) async {
       var profileRequests = 0;
+      var vehiclesRequests = 0;
       var tripsRequests = 0;
 
       await tester.pumpWidget(
@@ -71,6 +85,23 @@ void main() {
                 'photoUrl': null,
                 'createdAt': '2026-01-15T10:00:00Z',
               }),
+              200,
+              headers: jsonHeaders,
+            );
+          }
+          if (request.method == 'GET' &&
+              request.url.path == '/users/me/vehicles') {
+            vehiclesRequests++;
+            return http.Response(
+              jsonEncode([
+                {
+                  'vehicleId': 1,
+                  'brand': 'Peugeot',
+                  'model': '208',
+                  'passengerCapacity': 4,
+                  'status': 'ACTIVE',
+                },
+              ]),
               200,
               headers: jsonHeaders,
             );
@@ -111,17 +142,16 @@ void main() {
       );
       expect(profileRequests, 0);
 
-      // Onglet 1 : Publier
+      // Onglet 1 : Publier (charge les véhicules à la première visite)
       await tester.tap(navItem('Publier'));
       await tester.pumpAndSettle();
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         1,
       );
-      expect(
-        find.text("La publication d'un trajet arrive prochainement."),
-        findsOneWidget,
-      );
+      expect(find.byType(CreateTripScreen), findsOneWidget);
+      expect(find.text('Publier un trajet'), findsOneWidget);
+      expect(vehiclesRequests, 1);
       expect(profileRequests, 0);
 
       // Onglet 2 : Mes trajets (chargé à la première visite)
@@ -147,13 +177,16 @@ void main() {
       expect(find.text('Camille Martin'), findsOneWidget);
       expect(profileRequests, 1);
 
-      // Aller-retour sur Rechercher -> Mes trajets -> Profil : l'état est préservé (pas de nouvel appel).
+      // Aller-retour sur Rechercher -> Publier -> Mes trajets -> Profil : l'état est préservé (pas de nouvel appel).
       await tester.tap(navItem('Rechercher'));
+      await tester.pumpAndSettle();
+      await tester.tap(navItem('Publier'));
       await tester.pumpAndSettle();
       await tester.tap(navItem('Mes trajets'));
       await tester.pumpAndSettle();
       await tester.tap(navItem('Profil'));
       await tester.pumpAndSettle();
+      expect(vehiclesRequests, 1);
       expect(tripsRequests, 1);
       expect(profileRequests, 1);
     },

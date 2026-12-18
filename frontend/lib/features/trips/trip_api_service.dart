@@ -23,6 +23,35 @@ class TripApiService {
     return _parseTrip(data);
   }
 
+  /// Publie un nouveau trajet ponctuel (`POST /trips`).
+  Future<Trip> createTrip({
+    required int vehicleId,
+    required String departureAddress,
+    required double departureLat,
+    required double departureLng,
+    required String arrivalAddress,
+    required double arrivalLat,
+    required double arrivalLng,
+    required DateTime departureDatetime,
+    required int offeredSeats,
+  }) async {
+    final data = await _client.post(
+      '/trips',
+      body: {
+        'vehicleId': vehicleId,
+        'departureAddress': departureAddress.trim(),
+        'departureLat': departureLat,
+        'departureLng': departureLng,
+        'arrivalAddress': arrivalAddress.trim(),
+        'arrivalLat': arrivalLat,
+        'arrivalLng': arrivalLng,
+        'departureDatetime': departureDatetime.toUtc().toIso8601String(),
+        'offeredSeats': offeredSeats,
+      },
+    );
+    return _parseTrip(data);
+  }
+
   Trip _parseTrip(dynamic data) {
     if (data is! Map<String, dynamic>) {
       throw const ApiException(message: 'Réponse invalide du serveur.');
