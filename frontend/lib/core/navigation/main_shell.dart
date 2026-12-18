@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:trill_covoit/core/theme/tokens.dart';
+import 'package:trill_covoit/features/trips/create_trip_screen.dart';
 import 'package:trill_covoit/features/trips/my_trips_screen.dart';
 import 'package:trill_covoit/features/user/user_profile_screen.dart';
 
@@ -42,11 +43,7 @@ class _MainShellState extends State<MainShell> {
         icon: Icons.search_outlined,
         subtitle: 'La recherche de trajets arrive prochainement.',
       ),
-      1 => const _PlaceholderTab(
-        title: 'Publier',
-        icon: Icons.add_circle_outline,
-        subtitle: 'La publication d\'un trajet arrive prochainement.',
-      ),
+      1 => const CreateTripScreen(),
       2 => const MyTripsScreen(),
       3 => UserProfileScreen(onLogout: widget.onLogout),
       _ => const SizedBox.shrink(),

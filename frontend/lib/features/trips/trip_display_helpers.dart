@@ -50,30 +50,37 @@ class TripStatusBadge extends StatelessWidget {
   }
 }
 
+const _tripWeekdays = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
+const _tripMonths = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+];
+
+String formatTripDate(DateTime date) {
+  return '${date.day} ${_tripMonths[date.month - 1]} ${date.year}';
+}
+
+String formatTripTime(TimeOfDay time) {
+  final hour = time.hour.toString().padLeft(2, '0');
+  final minute = time.minute.toString().padLeft(2, '0');
+  return '${hour}h$minute';
+}
+
 String formatTripDateTime(DateTime dateTime) {
-  const weekdays = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
-  const months = [
-    'janv.',
-    'févr.',
-    'mars',
-    'avr.',
-    'mai',
-    'juin',
-    'juil.',
-    'août',
-    'sept.',
-    'oct.',
-    'nov.',
-    'déc.',
-  ];
-
   final local = dateTime.toLocal();
-  final weekday = weekdays[local.weekday - 1];
-  final month = months[local.month - 1];
-  final hour = local.hour.toString().padLeft(2, '0');
-  final minute = local.minute.toString().padLeft(2, '0');
-
-  return '$weekday ${local.day} $month ${local.year} · ${hour}h$minute';
+  final weekday = _tripWeekdays[local.weekday - 1];
+  final time = formatTripTime(TimeOfDay(hour: local.hour, minute: local.minute));
+  return '$weekday ${formatTripDate(local)} · $time';
 }
 
 String formatTripPrice(double amount) {

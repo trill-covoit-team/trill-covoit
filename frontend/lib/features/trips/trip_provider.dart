@@ -18,6 +18,10 @@ class TripProvider extends ChangeNotifier {
   bool _isLoadingDetail = false;
   String? _detailErrorMessage;
 
+  bool _isSubmitting = false;
+  String? _submitErrorMessage;
+  Map<String, dynamic>? _fieldErrors;
+
   List<Trip> get myTrips => List.unmodifiable(_myTrips);
   bool get hasLoaded => _hasLoaded;
   bool get isLoading => _isLoading;
@@ -26,6 +30,17 @@ class TripProvider extends ChangeNotifier {
   Trip? get selectedTrip => _selectedTrip;
   bool get isLoadingDetail => _isLoadingDetail;
   String? get detailErrorMessage => _detailErrorMessage;
+
+  bool get isSubmitting => _isSubmitting;
+  String? get submitErrorMessage => _submitErrorMessage;
+  Map<String, dynamic>? get fieldErrors => _fieldErrors;
+
+  void clearSubmitError() {
+    if (_submitErrorMessage == null && _fieldErrors == null) return;
+    _submitErrorMessage = null;
+    _fieldErrors = null;
+    notifyListeners();
+  }
 
   /// Charge (ou recharge) les trajets de l'utilisateur authentifié.
   Future<void> loadMyTrips() async {
@@ -83,6 +98,58 @@ class TripProvider extends ChangeNotifier {
         _loadingTripId = null;
         notifyListeners();
       }
+    }
+  }
+
+  /// Publie un nouveau trajet et met à jour `myTrips` trié par `departureDatetime DESC`.
+  /// Retourne le [Trip] créé en cas de succès, ou `null` en cas d'erreur.
+  Future<Trip?> createTrip({
+    required int vehicleId,
+    required String departureAddress,
+    required double departureLat,
+    required double departureLng,
+    required String arrivalAddress,
+    required double arrivalLat,
+    required double arrivalLng,
+    required DateTime departureDatetime,
+    required int offeredSeats,
+  }) async {
+    if (_isSubmitting) return null;
+
+    _isSubmitting = true;
+    _submitErrorMessage = null;
+    _fieldErrors = null;
+    notifyListeners();
+
+    try {
+      final created = await _apiService.createTrip(
+        vehicleId: vehicleId,
+        departureAddress: departureAddress,
+        departureLat: departureLat,
+        departureLng: departureLng,
+        arrivalAddress: arrivalAddress,
+        arrivalLat: arrivalLat,
+        arrivalLng: arrivalLng,
+        departureDatetime: departureDatetime,
+        offeredSeats: offeredSeats,
+      );
+
+      _selectedTrip = created;
+      _myTrips = [
+        created,
+        ..._myTrips.where((item) => item.tripId != created.tripId),
+      ]..sort((a, b) => b.departureDatetime.compareTo(a.departureDatetime));
+      return created;
+    } on ApiException catch (e) {
+      _submitErrorMessage = e.message;
+      _fieldErrors = e.fieldErrors;
+      return null;
+    } catch (_) {
+      _submitErrorMessage = 'Une erreur inattendue est survenue.';
+      return null;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
     }
   }
 }

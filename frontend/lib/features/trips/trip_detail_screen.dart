@@ -11,8 +11,9 @@ import 'package:trill_covoit/features/vehicles/vehicle.dart';
 
 class TripDetailScreen extends StatefulWidget {
   final int tripId;
+  final Trip? initialTrip;
 
-  const TripDetailScreen({super.key, required this.tripId});
+  const TripDetailScreen({super.key, required this.tripId, this.initialTrip});
 
   @override
   State<TripDetailScreen> createState() => _TripDetailScreenState();
@@ -33,7 +34,7 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
     final provider = context.watch<TripProvider>();
     final trip = provider.selectedTrip?.tripId == widget.tripId
         ? provider.selectedTrip
-        : null;
+        : widget.initialTrip;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Détail du trajet')),
