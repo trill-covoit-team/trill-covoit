@@ -16,6 +16,9 @@ class AppTheme {
     final border = isDark ? AppColors.borderDark : AppColors.border;
     final error = isDark ? AppColors.errorDark : AppColors.error;
     final text = isDark ? AppColors.textPrimaryDark : AppColors.textPrimary;
+    final textSecondary = isDark
+        ? AppColors.textSecondaryDark
+        : AppColors.textSecondary;
     final secondaryContainer = isDark
         ? AppColors.surfaceAltDark
         : AppColors.primarySoft;
@@ -35,6 +38,7 @@ class AppTheme {
       onError: isDark ? AppColors.textPrimary : AppColors.surface,
       surface: surface,
       onSurface: text,
+      onSurfaceVariant: textSecondary,
       surfaceContainerHighest: surfaceAlt,
       outline: border,
     );
@@ -105,7 +109,9 @@ class AppTheme {
           horizontal: 16,
           vertical: 16,
         ),
-        hintStyle: textTheme.bodyMedium,
+        hintStyle: textTheme.bodyMedium?.copyWith(
+          color: textSecondary.withValues(alpha: 0.65),
+        ),
         border: field(border),
         enabledBorder: field(border),
         focusedBorder: field(primary, 2),
