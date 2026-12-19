@@ -360,26 +360,34 @@ class _PasswordStrength extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final label = ['Non renseigné', 'Faible', 'Moyen', 'Robuste'][_score];
-    return Semantics(
-      label: 'Robustesse du mot de passe : $label',
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            child: LinearProgressIndicator(
-              value: _score / 3,
-              minHeight: AppSpace.s4,
-              color: theme.colorScheme.primary,
-              backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            ),
+    final label = [null, 'Faible', 'Moyenne', 'Forte'][_score];
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          child: LinearProgressIndicator(
+            value: _score / 3,
+            minHeight: AppSpace.s4,
+            color: theme.colorScheme.primary,
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
           ),
+        ),
+        if (label != null) ...[
           const SizedBox(height: AppSpace.s8),
-          Text('Robustesse : $label', style: theme.textTheme.labelSmall),
+          Text('Sécurité : $label', style: theme.textTheme.labelSmall),
         ],
-      ),
+      ],
+    );
+
+    if (label == null) {
+      return ExcludeSemantics(child: content);
+    }
+
+    return Semantics(
+      label: 'Sécurité du mot de passe : $label',
+      excludeSemantics: true,
+      child: content,
     );
   }
 }
