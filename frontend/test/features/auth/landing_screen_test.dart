@@ -93,7 +93,9 @@ void main() {
         await tester.pumpAndSettle();
 
         final car = find.byKey(const ValueKey('welcome-car'));
-        expect(tester.widget<SvgPicture>(car).width, 28);
+        final carSvg = tester.widget<SvgPicture>(car);
+        expect(carSvg.width, 28);
+        expect(carSvg.colorFilter, isNull);
         expect(tester.getSize(car), const Size(28, 50));
 
         final rotation = tester.widget<Transform>(
@@ -107,7 +109,8 @@ void main() {
 
         final geometry = painter.geometry;
         final marker = geometry.marker;
-        final angle = marker.angle + math.pi / 2;
+        final angle = -marker.angle + math.pi / 2;
+        expect(geometry.markerAngle, closeTo(angle, .0001));
 
         expect(rotation.transform.entry(0, 0), closeTo(math.cos(angle), .0001));
         expect(rotation.transform.entry(1, 0), closeTo(math.sin(angle), .0001));
