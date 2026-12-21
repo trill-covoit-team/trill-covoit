@@ -22,6 +22,13 @@ class TripProvider extends ChangeNotifier {
   String? _submitErrorMessage;
   Map<String, dynamic>? _fieldErrors;
 
+  List<Trip> _searchResults = const [];
+  bool _hasSearched = false;
+  bool _isSearching = false;
+  String? _searchErrorMessage;
+  Map<String, dynamic>? _searchFieldErrors;
+  int _searchRequestId = 0;
+
   List<Trip> get myTrips => List.unmodifiable(_myTrips);
   bool get hasLoaded => _hasLoaded;
   bool get isLoading => _isLoading;
@@ -35,10 +42,33 @@ class TripProvider extends ChangeNotifier {
   String? get submitErrorMessage => _submitErrorMessage;
   Map<String, dynamic>? get fieldErrors => _fieldErrors;
 
+  List<Trip> get searchResults => List.unmodifiable(_searchResults);
+  bool get hasSearched => _hasSearched;
+  bool get isSearching => _isSearching;
+  String? get searchErrorMessage => _searchErrorMessage;
+  Map<String, dynamic>? get searchFieldErrors => _searchFieldErrors;
+
   void clearSubmitError() {
     if (_submitErrorMessage == null && _fieldErrors == null) return;
     _submitErrorMessage = null;
     _fieldErrors = null;
+    notifyListeners();
+  }
+
+  void clearSearchError() {
+    if (_searchErrorMessage == null && _searchFieldErrors == null) return;
+    _searchErrorMessage = null;
+    _searchFieldErrors = null;
+    notifyListeners();
+  }
+
+  void resetSearch() {
+    _searchRequestId++;
+    _searchResults = const [];
+    _hasSearched = false;
+    _isSearching = false;
+    _searchErrorMessage = null;
+    _searchFieldErrors = null;
     notifyListeners();
   }
 
@@ -150,6 +180,62 @@ class TripProvider extends ChangeNotifier {
     } finally {
       _isSubmitting = false;
       notifyListeners();
+    }
+  }
+
+  /// Recherche les trajets disponibles correspondant aux critères fournis.
+  Future<bool> searchTrips({
+    required double departureLat,
+    required double departureLng,
+    required double arrivalLat,
+    required double arrivalLng,
+    required DateTime date,
+    int? departureHour,
+    int? departureMinute,
+    int? timeMarginMinutes,
+    double? radiusKm,
+    double? maxPrice,
+    int? minSeats,
+  }) async {
+    final requestId = ++_searchRequestId;
+    _isSearching = true;
+    _searchErrorMessage = null;
+    _searchFieldErrors = null;
+    notifyListeners();
+
+    try {
+      final results = await _apiService.searchTrips(
+        departureLat: departureLat,
+        departureLng: departureLng,
+        arrivalLat: arrivalLat,
+        arrivalLng: arrivalLng,
+        date: date,
+        departureHour: departureHour,
+        departureMinute: departureMinute,
+        timeMarginMinutes: timeMarginMinutes,
+        radiusKm: radiusKm,
+        maxPrice: maxPrice,
+        minSeats: minSeats,
+      );
+      if (requestId != _searchRequestId) return false;
+
+      _searchResults = results;
+      _hasSearched = true;
+      return true;
+    } on ApiException catch (e) {
+      if (requestId != _searchRequestId) return false;
+      _searchErrorMessage = e.message;
+      _searchFieldErrors = e.fieldErrors;
+      return false;
+    } catch (_) {
+      if (requestId != _searchRequestId) return false;
+      _searchErrorMessage = 'Une erreur inattendue est survenue.';
+      return false;
+    } finally {
+      if (requestId == _searchRequestId) {
+        _isSearching = false;
+        notifyListeners();
+      }
     }
   }
 }
