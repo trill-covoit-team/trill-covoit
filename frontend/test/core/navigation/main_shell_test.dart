@@ -12,6 +12,7 @@ import 'package:trill_covoit/core/network/api_client.dart';
 import 'package:trill_covoit/core/theme/app_theme.dart';
 import 'package:trill_covoit/features/trips/create_trip_screen.dart';
 import 'package:trill_covoit/features/trips/my_trips_screen.dart';
+import 'package:trill_covoit/features/trips/search_trips_screen.dart';
 import 'package:trill_covoit/features/trips/trip_api_service.dart';
 import 'package:trill_covoit/features/trips/trip_provider.dart';
 import 'package:trill_covoit/features/user/user_api_service.dart';
@@ -136,10 +137,8 @@ void main() {
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         0,
       );
-      expect(
-        find.text('La recherche de trajets arrive prochainement.'),
-        findsOneWidget,
-      );
+      expect(find.byType(SearchTripsScreen), findsOneWidget);
+      expect(find.text('Rechercher un trajet'), findsOneWidget);
       expect(profileRequests, 0);
 
       // Onglet 1 : Publier (charge les véhicules à la première visite)
