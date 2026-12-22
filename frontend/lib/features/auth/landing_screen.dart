@@ -134,16 +134,12 @@ class _LandingScreenState extends State<LandingScreen> {
                                 child: ExcludeSemantics(
                                   child: Transform.rotate(
                                     key: const ValueKey('welcome-car-rotation'),
-                                    angle: geometry.marker.angle + math.pi / 2,
+                                    angle: geometry.markerAngle,
                                     child: SvgPicture.asset(
                                       'assets/images/car_top.svg',
                                       key: const ValueKey('welcome-car'),
                                       width: _carSize.width,
                                       height: _carSize.height,
-                                      colorFilter: ColorFilter.mode(
-                                        theme.colorScheme.primary,
-                                        BlendMode.srcIn,
-                                      ),
                                     ),
                                   ),
                                 ),
@@ -312,7 +308,8 @@ class RouteGeometry {
       final tangent =
           routeMetric.getTangentForOffset(routeMetric.length * fraction)!;
       marker = tangent;
-      final angle = tangent.angle + math.pi / 2;
+      // Tangent.angle est anti-horaire alors que Transform/Canvas tournent en sens horaire.
+      final angle = -tangent.angle + math.pi / 2;
       final width =
           _carSize.width * math.cos(angle).abs() +
           _carSize.height * math.sin(angle).abs();
@@ -333,6 +330,9 @@ class RouteGeometry {
   late final List<Offset> pins;
   late final List<RouteLabel> labels;
   late Tangent marker;
+
+  // Angle de rotation horaire alignant le haut du SVG sur la tangente du tracé.
+  double get markerAngle => -marker.angle + math.pi / 2;
 
   void dispose() {
     for (final label in labels) {
@@ -469,7 +469,7 @@ class RoutePainter extends CustomPainter {
       geometry.marker.position.dx,
       geometry.marker.position.dy + AppShadow.low.first.offset.dy,
     );
-    canvas.rotate(geometry.marker.angle + math.pi / 2);
+    canvas.rotate(geometry.markerAngle);
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset.zero,
