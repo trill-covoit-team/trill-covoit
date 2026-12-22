@@ -18,6 +18,26 @@ void main() {
     expect(theme.colorScheme.secondary, AppColors.accent);
   });
 
+  test('Les placeholders et textes secondaires se distinguent du texte saisi', () {
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      final isDark = theme.brightness == Brightness.dark;
+      final expectedSecondary = isDark
+          ? AppColors.textSecondaryDark
+          : AppColors.textSecondary;
+      final scheme = theme.colorScheme;
+      final hintColor = theme.inputDecorationTheme.hintStyle?.color;
+
+      expect(scheme.onSurfaceVariant, expectedSecondary);
+      expect(
+        contrast(scheme.onSurfaceVariant, scheme.surface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(hintColor, isNotNull);
+      expect(hintColor, isNot(equals(scheme.onSurface)));
+      expect(hintColor!.a, lessThan(1.0));
+    }
+  });
+
   test('Les erreurs restent contrastées dans les deux thèmes (WCAG AA)', () {
     for (final theme in [AppTheme.light, AppTheme.dark]) {
       final scheme = theme.colorScheme;
