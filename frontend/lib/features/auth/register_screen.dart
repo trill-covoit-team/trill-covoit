@@ -203,10 +203,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   obscureText: _obscurePassword,
                   textInputAction: TextInputAction.done,
                   autofillHints: const [AutofillHints.newPassword],
-                  onChanged: (_) {
-                    _clearBackendErrorsIfNeeded();
-                    setState(() {});
-                  },
+                  onChanged: (_) => _clearBackendErrorsIfNeeded(),
                   onFieldSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
                     labelText: 'Mot de passe',
@@ -231,8 +228,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   validator: _validatePassword,
                 ),
-                const SizedBox(height: AppSpace.s12),
-                _PasswordStrength(password: _passwordController.text),
                 const SizedBox(height: AppSpace.s16),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -334,51 +329,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PasswordStrength extends StatelessWidget {
-  const _PasswordStrength({required this.password});
-
-  final String password;
-
-  // Indication visuelle uniquement : la règle minimale reste 8 caractères.
-  int get _score {
-    if (password.isEmpty) return 0;
-    if (password.length < 8) return 1;
-    final variety = [
-      RegExp('[a-z]'),
-      RegExp('[A-Z]'),
-      RegExp('[0-9]'),
-      RegExp(r'[^a-zA-Z0-9]'),
-    ].where((pattern) => pattern.hasMatch(password)).length;
-    return variety >= 3 ? 3 : 2;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final label = ['Non renseigné', 'Faible', 'Moyen', 'Robuste'][_score];
-    return Semantics(
-      label: 'Robustesse du mot de passe : $label',
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            child: LinearProgressIndicator(
-              value: _score / 3,
-              minHeight: AppSpace.s4,
-              color: theme.colorScheme.primary,
-              backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            ),
-          ),
-          const SizedBox(height: AppSpace.s8),
-          Text('Robustesse : $label', style: theme.textTheme.labelSmall),
-        ],
       ),
     );
   }

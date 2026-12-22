@@ -89,20 +89,19 @@ void main() {
     expect(apiCalled, isFalse);
   });
 
-  testWidgets('Affiche et masque le mot de passe et met à jour la robustesse', (
+  testWidgets('Affiche et masque le mot de passe', (
     tester,
   ) async {
     final provider = createProvider((_) async => http.Response('{}', 200));
     await tester.pumpWidget(wrap(const RegisterScreen(), provider));
 
-    expect(find.text('Robustesse : Non renseigné'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
 
     await tester.enterText(
       find.byKey(const ValueKey('register-password-field')),
       'MotDePasse123!',
     );
     await tester.pump();
-    expect(find.text('Robustesse : Robuste'), findsOneWidget);
 
     TextField passwordInput() => tester.widget<TextField>(
       find.descendant(
