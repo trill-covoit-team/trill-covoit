@@ -23,6 +23,61 @@ class TripApiService {
     return _parseTrip(data);
   }
 
+  /// Recherche des trajets disponibles selon le départ, l'arrivée, la date et les filtres optionnels (`GET /trips`).
+  Future<List<Trip>> searchTrips({
+    required double departureLat,
+    required double departureLng,
+    required double arrivalLat,
+    required double arrivalLng,
+    required DateTime date,
+    int? departureHour,
+    int? departureMinute,
+    int? timeMarginMinutes,
+    double? radiusKm,
+    double? maxPrice,
+    int? minSeats,
+  }) async {
+    final formattedDate =
+        '${date.year.toString().padLeft(4, '0')}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
+
+    final queryParams = <String, String>{
+      'departureLat': departureLat.toString(),
+      'departureLng': departureLng.toString(),
+      'arrivalLat': arrivalLat.toString(),
+      'arrivalLng': arrivalLng.toString(),
+      'date': formattedDate,
+    };
+
+    if (departureHour != null && departureMinute != null) {
+      final hh = departureHour.toString().padLeft(2, '0');
+      final mm = departureMinute.toString().padLeft(2, '0');
+      queryParams['departureTime'] = '$hh:$mm';
+      if (timeMarginMinutes != null) {
+        queryParams['timeMarginMinutes'] = timeMarginMinutes.toString();
+      }
+    }
+
+    if (radiusKm != null) {
+      queryParams['radiusKm'] = radiusKm.toString();
+    }
+    if (maxPrice != null) {
+      queryParams['maxPrice'] = maxPrice.toStringAsFixed(2);
+    }
+    if (minSeats != null) {
+      queryParams['minSeats'] = minSeats.toString();
+    }
+
+    final path = Uri(path: '/trips', queryParameters: queryParams).toString();
+    final data = await _client.get(path);
+    if (data is! List) {
+      throw const ApiException(message: 'Réponse invalide du serveur.');
+    }
+
+    return data.map(_parseTrip).toList();
+  }
+
   /// Publie un nouveau trajet ponctuel (`POST /trips`).
   Future<Trip> createTrip({
     required int vehicleId,

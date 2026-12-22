@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:trill_covoit/core/theme/tokens.dart';
 import 'package:trill_covoit/features/trips/create_trip_screen.dart';
 import 'package:trill_covoit/features/trips/my_trips_screen.dart';
+import 'package:trill_covoit/features/trips/search_trips_screen.dart';
 import 'package:trill_covoit/features/user/user_profile_screen.dart';
 
 class MainShell extends StatefulWidget {
@@ -38,11 +38,7 @@ class _MainShellState extends State<MainShell> {
 
   Widget _buildTab(int index) {
     return switch (index) {
-      0 => const _PlaceholderTab(
-        title: 'Rechercher',
-        icon: Icons.search_outlined,
-        subtitle: 'La recherche de trajets arrive prochainement.',
-      ),
+      0 => const SearchTripsScreen(),
       1 => const CreateTripScreen(),
       2 => const MyTripsScreen(),
       3 => UserProfileScreen(onLogout: widget.onLogout),
@@ -87,62 +83,6 @@ class _MainShellState extends State<MainShell> {
             label: 'Profil',
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PlaceholderTab extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final String subtitle;
-
-  const _PlaceholderTab({
-    required this.title,
-    required this.icon,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.s24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpace.s16),
-                decoration: BoxDecoration(
-                  color: colors.secondaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 36, color: colors.onSecondaryContainer),
-              ),
-              const SizedBox(height: AppSpace.s16),
-              Text(
-                'Bientôt disponible',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpace.s8),
-              Text(
-                subtitle,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurface.withValues(alpha: 0.65),
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
